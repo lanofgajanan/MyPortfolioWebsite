@@ -15,7 +15,4 @@ node_modules/
 .idea/
 *.bak
 
-# Vite build output (built locally, not committed — root index.html + assets/ are the deployable artifacts)
-app/dist/
-app/node_modules/
 .hermes/
