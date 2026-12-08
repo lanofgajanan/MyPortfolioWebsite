@@ -1,3 +1,4 @@
+import {layout} from '../tour-config.js';
 import {drawDistrictFacade} from './district-facades.js';
 import {addOuterDistricts} from './outer-districts.js';
 import { nextRandom, randRange } from "./rng.js";
@@ -111,8 +112,8 @@ export function generateCity() {
   }
 
   // ---------- block layout constants ----------
-  const BLOCK_SIZE = 34; // block footprint
-  const STREET_WIDTH = 10; // road width between blocks
+  const BLOCK_SIZE = layout.blockSize; // block footprint
+  const STREET_WIDTH = layout.streetWidth; // road width between blocks
   const BLOCK_PITCH = BLOCK_SIZE + STREET_WIDTH;
 
   // ---------- building types ----------
@@ -203,7 +204,7 @@ export function generateCity() {
   }
 
   // ---------- roads: planned grid downtown, organic sprawl outside ----------
-  const DOWNTOWN_ROTATION = 0.22, RING_RADIUS_BASE = 170, CITY_RADIUS = 330, MAX_ROADS = 420;
+  const DOWNTOWN_ROTATION = layout.downtownRotation, RING_RADIUS_BASE = layout.ringRadius, CITY_RADIUS = layout.cityRadius, MAX_ROADS = layout.maxRoads;
   function ringRadiusAt(a) {
     return RING_RADIUS_BASE + 8 * Math.sin(3 * a) + 5 * Math.sin(5 * a + 1);
   }

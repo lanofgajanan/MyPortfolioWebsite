@@ -2,8 +2,8 @@
 // Use positive distances and rates, and nonnegative durations. Colors are RGB hex.
 export const scroll = {
   landingInset:0.015, assistStopFraction:0.5, introDistance:0.36, skipButtonDistance:0.6,
-  glideMs: 2400,          // Higher = slower assisted travel between info pages.
-  travelDistance: 1,      // Higher = more manual scrolling for every travel leg.
+  glideMs: 3200,          // Higher = slower assisted travel between info pages.
+  travelDistance: 1.5,      // Higher = more manual scrolling for every travel leg.
   readingDistance: 1,     // Scrolling available while a page stays still.
   assist: true,
   assistDelayMs: 220,     // Wait after the last scroll input before assisting.
@@ -17,7 +17,7 @@ export const scroll = {
 };
 
 export const welcome = {
-  glideMs: 850,          // First scroll into About Me.
+  glideMs: 1000,          // First scroll into About Me.
   scrollDistance: 0.65,
   orbitRadius: 425,      // City units.
   orbitHeight: 175,
@@ -137,3 +137,11 @@ export const cards = {
   email: {title:'Email',lines:['Get in touch','Open contact details'],body:'You can reach me at lanofgajanan@gmail.com.',link:['Send an email','mailto:lanofgajanan@gmail.com']},
   github: {title:'GitHub',lines:['Gajanan Lohar','Browse repositories'],body:'Find my projects and development updates on GitHub.',link:['Visit my GitHub profile','https://github.com/lanofgajanan']}
 };
+
+// City geometry in world units. Moving streets or districts can require new recordings.
+export const layout = {blockSize:34, streetWidth:10, downtownRotation:0.22, ringRadius:170, cityRadius:330, maxRoads:420};
+export const districts = [
+  {key:'projects', title:'Projects', angle:Math.PI/2, park:[-68,19,32,24]},
+  {key:'records', title:'Records', angle:Math.PI, park:[-75,22,26,27]},
+  {key:'contact', title:'Contact', angle:-Math.PI/2, park:[-47,13,29,24]}
+];

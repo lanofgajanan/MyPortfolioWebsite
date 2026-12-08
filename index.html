@@ -53,15 +53,20 @@
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
     <script type="importmap">
       {"imports":{
+        "/city/tour-config.js":"/city/tour-config.js?v=tour-config-6",
+        "/city/tour-content.js":"/city/tour-content.js?v=tour-config-6",
+        "/city/engine/colors.js":"/city/engine/colors.js?v=tour-config-6",
+        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=tour-config-6",
+        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=tour-config-6",
         "three":"/city/three.js",
-        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-settings-5",
-        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-settings-5",
-        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-settings-5",
-        "/city/page-framing.js":"/city/page-framing.js?v=tour-settings-5",
-        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-settings-5"
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-config-6",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-config-6",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-config-6",
+        "/city/page-framing.js":"/city/page-framing.js?v=tour-config-6",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-config-6"
       }}
     </script>
-    <link rel="stylesheet" href="/city/tour.css?v=tour-settings-5">
+    <link rel="stylesheet" href="/city/tour.css?v=tour-config-6">
   </head>
   <body>
     <canvas aria-label="Legacy City, About Me district"></canvas>
@@ -75,6 +80,6 @@
       <h2 id="panel-title" tabindex="-1" autofocus></h2><img id="panel-image" alt=""><p id="panel-body"></p><a id="panel-link"></a>
       <button id="close">Back to tour</button>
     </dialog>
-    <script type="module" src="/city/tour.js?v=tour-settings-5"></script>
+    <script type="module" src="/city/tour.js?v=tour-config-6"></script>
   </body>
 </html>

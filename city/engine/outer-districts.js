@@ -1,11 +1,8 @@
+import {districts} from '../tour-config.js';
 import {frameX, frameZ, setFrame} from './frame.js';
 import {addFrameLoop, addFrameSegment} from './geometry.js';
 
-const districts = [
-  {key:'projects', title:'Projects', angle:Math.PI/2, park:[-68,19,32,24]},
-  {key:'records', title:'Records', angle:Math.PI, park:[-75,22,26,27]},
-  {key:'contact', title:'Contact', angle:-Math.PI/2, park:[-47,13,29,24]}
-];
+
 
 const world = ([x,z]) => [frameX(x,z),frameZ(x,z)];
 const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);

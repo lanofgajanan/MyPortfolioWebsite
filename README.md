@@ -18,15 +18,15 @@ The preview generates asset URLs from file contents, so a normal refresh picks u
 
 ## Tune the tour
 
-Edit [city/tour-config.js](city/tour-config.js), then refresh. Increase `scroll.glideMs` to slow the assisted flight between pages. Increase `scroll.travelDistance` to require more manual scrolling for the same flight. The config also controls reading pauses, the welcome orbit, camera framing, and traffic colors and speeds.
+Edit [city/tour-config.js](city/tour-config.js), then refresh. Increase `scroll.glideMs` to slow the assisted flight between pages. Increase `scroll.travelDistance` to require more manual scrolling for the same flight. The config also controls reading pauses, the welcome orbit, camera framing, traffic, city layout, scene colors and fog, control labels, and reader styles. Use `routePlan.wallOverrides` to adjust an imported wall’s width, height placement, or camera position. Recorded waypoints stay in the replay JSON files.
 
 | To change | Edit |
 | --- | --- |
-| Wall text, images, and links | [tour-content.js](city/tour-content.js) |
+| Wall text, images, and links | `cards` in [tour-config.js](city/tour-config.js) |
 | Recorded About Me camera path | [about.json](city/about.json) |
 | Overhead waypoints | [overhead.json](city/routes/overhead.json) |
 | District routes and wall IDs | [districts.json](city/routes/districts.json) |
-| Order of stops, branches, and returns | [tour-paths.js](city/tour-paths.js) |
+| Order of stops, branches, and returns | `routePlan` in [tour-config.js](city/tour-config.js) |
 
 ## Check camera changes
 
