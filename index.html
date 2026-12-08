@@ -6,8 +6,7 @@
 
     <!-- Primary meta -->
     <title>Gajanan Lohar — Portfolio &amp; System Archive | lanofgajanan.pp.ua</title>
-    <meta name="description" content="Portfolio and project archive of Gajanan Lohar — Software engineer &amp; systems builder. Featuring Aegis self-hosted private cloud hardware, cyberpunk telemetry interfaces, and fast software." />
-    <meta name="keywords" content="Gajanan Lohar, Software Engineer, Aegis, Self-Hosted, Private Cloud, Private DNS, Cyberpunk HUD, TypeScript, React" />
+    <meta name="description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
     <meta name="author" content="Gajanan Lohar" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#09090b" />
@@ -20,20 +19,14 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="lanofgajanan.pp.ua" />
     <meta property="og:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
-    <meta property="og:description" content="Portfolio and project archive of Gajanan Lohar. Featuring Aegis self-hosted private cloud box, interactive terminal interfaces, and high-performance engineering." />
+    <meta property="og:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
     <meta property="og:url" content="https://lanofgajanan.pp.ua/" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
-    <meta name="twitter:description" content="Portfolio and project archive of Gajanan Lohar. Featuring Aegis self-hosted private cloud box, interactive terminal interfaces, and high-performance engineering." />
+    <meta name="twitter:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600;700;800&family=Geist:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@400;600;700;800;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-    <!-- Structured data (schema.org Person & WebSite) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -57,18 +50,39 @@
       ]
     }
     </script>
-    <script type="module" crossorigin src="/assets/index-CF_GE9Uk.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C6KJVl1p.css">
+    <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
+    <script type="importmap">
+      {"imports":{
+        "/city/tour-config.js":"/city/tour-config.js?v=tour-signs-1",
+        "/city/tour-content.js":"/city/tour-content.js?v=tour-signs-1",
+        "/city/engine/colors.js":"/city/engine/colors.js?v=tour-signs-1",
+        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=tour-signs-1",
+        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=tour-signs-1",
+        "three":"/city/three.js",
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-signs-1",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-signs-1",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-signs-1",
+        "/city/page-framing.js":"/city/page-framing.js?v=tour-signs-1",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-signs-1"
+      }}
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@600&amp;display=swap">
+    <link rel="stylesheet" href="/city/tour.css?v=tour-signs-1">
   </head>
-  <body class="bg-[#09090b] text-[#fafafa] antialiased select-none overflow-x-hidden">
-    <div id="root"></div>
-    <noscript>
-      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;text-align:center;padding:24px;">
-        <h1 style="font-family:'Orbitron',sans-serif;font-size:clamp(28px,7vw,64px);letter-spacing:0.08em;color:#fafafa;text-shadow:0 0 12px rgba(52,211,153,0.6);">GAJANAN LOHAR</h1>
-        <p style="margin-top:20px;color:#34d399;font-family:'Share Tech Mono',monospace;letter-spacing:0.1em;">SYSTEM STATUS: UNDER CONSTRUCTION</p>
-        <p style="margin-top:16px;color:#a1a1aa;font-size:15px;">Software engineer & builder.</p>
-        <p style="margin-top:24px;color:#71717a;font-size:13px;">This site uses JavaScript. Please enable JavaScript to see the live HUD.</p>
-      </div>
-    </noscript>
+  <body>
+    <canvas aria-label="Legacy City, About Me district"></canvas>
+    <header><strong>Gajanan Lohar</strong></header>
+    <div id="welcome">Welcome to my website</div>
+    <main hidden><h1>About me</h1><p>I study computer science at Scaler School of Technology, with a focus on cybersecurity. I build games and run my own systems.</p></main>
+    <footer>
+      <div class="stop"><svg aria-hidden="true" viewBox="0 0 48 32" width="48" height="32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 16h15l12-11m-12 11 12 11"/><circle cx="5" cy="16" r="3"/><circle cx="38" cy="4" r="3"/><circle cx="38" cy="28" r="3"/></svg><span id="district">Legacy City</span></div>
+      <span id="hint">Scroll to explore ↓</span><nav aria-label="Tour controls">
+      <button id="action" hidden></button><button id="back" hidden></button>
+    </nav></footer>
+    <dialog aria-labelledby="panel-title">
+      <h2 id="panel-title" tabindex="-1" autofocus></h2><img id="panel-image" alt=""><p id="panel-body"></p><a id="panel-link"></a>
+      <button id="close">Back to tour</button>
+    </dialog>
+    <script type="module" src="/city/tour.js?v=tour-signs-1"></script>
   </body>
 </html>
