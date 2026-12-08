@@ -1,4 +1,6 @@
 """Serve the local portfolio preview on http://localhost:4179/."""
+import argparse
+import errno
 from functools import partial
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -62,4 +64,25 @@ class Preview(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", 4179), partial(Preview, directory=ROOT)).serve_forever()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=4179, help="local port (default: 4179)")
+    args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error("--port must be between 0 and 65535")
+
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(Preview, directory=ROOT))
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        parser.exit(
+            1,
+            f"Port {args.port} is already in use. "
+            f"If the portfolio is already running, open http://localhost:{args.port}/. "
+            "To start a separate preview, run python3 preview.py --port 0 "
+            "(use scripts/preview.py from the repo root).\n",
+        )
+
+    with server:
+        print(f"Portfolio preview running at http://localhost:{server.server_port}/", flush=True)
+        server.serve_forever()

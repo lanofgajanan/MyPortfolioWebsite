@@ -18,6 +18,8 @@ python3 scripts/preview.py
 
 Keep the terminal open while exploring. On Windows, you can run `py -3 scripts/preview.py`.
 
+If port 4179 is already in use, check whether the portfolio is open at [localhost:4179](http://localhost:4179/). For a separate preview, run `python3 scripts/preview.py --port 0` and open the URL printed in the terminal. Port 0 lets the operating system pick a free port.
+
 The preview generates asset URLs from file contents, so a normal refresh picks up edits. On the development machine, the portfolio-preview user service already serves this address. Its [unit file](scripts/portfolio-preview.service) specifies the checkout path.
 
 ## Tune the tour
