@@ -53,33 +53,36 @@
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
     <script type="importmap">
       {"imports":{
-        "/city/tour-config.js":"/city/tour-config.js?v=tour-config-6",
-        "/city/tour-content.js":"/city/tour-content.js?v=tour-config-6",
-        "/city/engine/colors.js":"/city/engine/colors.js?v=tour-config-6",
-        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=tour-config-6",
-        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=tour-config-6",
+        "/city/tour-config.js":"/city/tour-config.js?v=tour-signs-1",
+        "/city/tour-content.js":"/city/tour-content.js?v=tour-signs-1",
+        "/city/engine/colors.js":"/city/engine/colors.js?v=tour-signs-1",
+        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=tour-signs-1",
+        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=tour-signs-1",
         "three":"/city/three.js",
-        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-config-6",
-        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-config-6",
-        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-config-6",
-        "/city/page-framing.js":"/city/page-framing.js?v=tour-config-6",
-        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-config-6"
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-signs-1",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-signs-1",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-signs-1",
+        "/city/page-framing.js":"/city/page-framing.js?v=tour-signs-1",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-signs-1"
       }}
     </script>
-    <link rel="stylesheet" href="/city/tour.css?v=tour-config-6">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@600&amp;display=swap">
+    <link rel="stylesheet" href="/city/tour.css?v=tour-signs-1">
   </head>
   <body>
     <canvas aria-label="Legacy City, About Me district"></canvas>
-    <header><strong>Gajanan Lohar</strong><span id="district">Legacy City</span></header>
+    <header><strong>Gajanan Lohar</strong></header>
     <div id="welcome">Welcome to my website</div>
     <main hidden><h1>About me</h1><p>I study computer science at Scaler School of Technology, with a focus on cybersecurity. I build games and run my own systems.</p></main>
-    <footer><span id="hint">Scroll to explore ↓</span><nav aria-label="Tour controls">
+    <footer>
+      <div class="stop"><svg aria-hidden="true" viewBox="0 0 48 32" width="48" height="32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 16h15l12-11m-12 11 12 11"/><circle cx="5" cy="16" r="3"/><circle cx="38" cy="4" r="3"/><circle cx="38" cy="28" r="3"/></svg><span id="district">Legacy City</span></div>
+      <span id="hint">Scroll to explore ↓</span><nav aria-label="Tour controls">
       <button id="action" hidden></button><button id="back" hidden></button>
     </nav></footer>
     <dialog aria-labelledby="panel-title">
       <h2 id="panel-title" tabindex="-1" autofocus></h2><img id="panel-image" alt=""><p id="panel-body"></p><a id="panel-link"></a>
       <button id="close">Back to tour</button>
     </dialog>
-    <script type="module" src="/city/tour.js?v=tour-config-6"></script>
+    <script type="module" src="/city/tour.js?v=tour-signs-1"></script>
   </body>
 </html>

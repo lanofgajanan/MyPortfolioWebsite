@@ -8,11 +8,15 @@ Click a wall page or use its **Read** button to open selectable text and links. 
 
 ## Run locally
 
-From the repository root, start the Python 3 preview server and open [localhost:4179](http://localhost:4179/).
+Clone the city tour branch, start its Python 3 preview server, and open [localhost:4179](http://localhost:4179/).
 
 ```sh
+git clone --branch Update-and-under-devlopment https://github.com/lanofgajanan/MyPortfolioWebsite.git
+cd MyPortfolioWebsite
 python3 scripts/preview.py
 ```
+
+Keep the terminal open while exploring. On Windows, you can run `py -3 scripts/preview.py`.
 
 The preview generates asset URLs from file contents, so a normal refresh picks up edits. On the development machine, the portfolio-preview user service already serves this address. Its [unit file](scripts/portfolio-preview.service) specifies the checkout path.
 
