@@ -1,23 +1,23 @@
-import {view} from './tour-config.js';
+import {view,wallStyle} from './tour-config.js';
 import * as T from 'three';
 import {cards} from './tour-content.js';
 import {pageFrame} from './page-framing.js';
 
 function paintPage(plate,content,photo) {
   const w=plate.width, h=plate.height, ink=plate.getContext('2d');
-  const unit=Math.min(w,h), margin=unit*.085;
-  ink.fillStyle='#06121b';ink.fillRect(0,0,w,h);
-  ink.strokeStyle='#416572';ink.lineWidth=2;ink.strokeRect(1,1,w-2,h-2);
+  const unit=Math.min(w,h), margin=unit*wallStyle.margin;
+  ink.fillStyle=wallStyle.background;ink.fillRect(0,0,w,h);
+  ink.strokeStyle=wallStyle.border;ink.lineWidth=wallStyle.borderPixels;ink.strokeRect(1,1,w-2,h-2);
   const stacked=w<h, hasImage=photo?.naturalWidth>0;
   const textWidth=hasImage && !stacked ? w*.50-margin : w-2*margin;
-  const titleSize=unit*.085, lineSize=unit*.048;
-  const textHeight=titleSize+lineSize*(1+1.55*content.lines.length);
+  const titleSize=unit*wallStyle.titleSize, lineSize=unit*wallStyle.lineSize;
+  const textHeight=titleSize+lineSize*(1+wallStyle.lineSpacing*content.lines.length);
   const top=(hasImage && stacked ? h*.44 : h*.5)-textHeight/2;
   ink.textBaseline='top';
-  ink.fillStyle='#8fe9ff';ink.font='bold '+titleSize+'px sans-serif';
+  ink.fillStyle=wallStyle.title;ink.font='bold '+titleSize+'px '+wallStyle.font;
   ink.fillText(content.title,margin,top,textWidth);
-  ink.fillStyle='#e3f9ff';ink.font=lineSize+'px sans-serif';
-  content.lines.forEach((line,i)=>ink.fillText(line,margin,top+titleSize+lineSize*(.8+1.55*i),textWidth));
+  ink.fillStyle=wallStyle.text;ink.font=lineSize+'px '+wallStyle.font;
+  content.lines.forEach((line,i)=>ink.fillText(line,margin,top+titleSize+lineSize*(.8+wallStyle.lineSpacing*i),textWidth));
   if(hasImage){
     const x=stacked?margin:w*.56, y=stacked?h*.56:h*.22;
     const maxWidth=w-x-margin, maxHeight=h*(stacked?.22:.56);
@@ -66,7 +66,7 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, pause) {
     document.querySelector('#panel-body').textContent=content.body;
     const image=document.querySelector('#panel-image');
     image.hidden=!content.image;
-    if(content.image){image.src=content.image;image.alt='The Projects skyline in Legacy City';}
+    if(content.image){image.src=content.image;image.alt=content.imageAlt??content.title;}
     const link=document.querySelector('#panel-link');link.hidden=!content.link;
     if(content.link){link.textContent=content.link[0];link.href=content.link[1];}
     pause();
@@ -74,8 +74,8 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, pause) {
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const center=sign.position.clone().project(camera);
       const offsetX=center.x*canvas.clientWidth/2, offsetY=-center.y*canvas.clientHeight/2;
-      dialog.animate([{transform:'translate('+offsetX+'px,'+offsetY+'px) scale(.3)',opacity:.3},
-                      {transform:'none',opacity:1}],{duration:view.openCardMs,easing:'ease-out'});
+      dialog.animate([{transform:'translate('+offsetX+'px,'+offsetY+'px) scale('+wallStyle.openingScale+')',opacity:wallStyle.openingOpacity},
+                      {transform:'none',opacity:1}],{duration:view.openCardMs,easing:wallStyle.openingEasing});
     }
   }
   dialog.addEventListener('close',()=>{if(lifted)lifted.visible=true;lifted=null;});

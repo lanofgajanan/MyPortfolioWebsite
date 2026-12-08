@@ -1,4 +1,4 @@
-import {view} from './tour-config.js';
+import {view,wallStyle,sceneSettings} from './tour-config.js';
 // Fit the wall page inside a centered 12-by-7 window on a 16-by-9 viewport grid.
 export function pageFrame(wall, stop, aspect, verticalFov) {
   const [nx,,nz] = wall.normal;
@@ -11,14 +11,14 @@ export function pageFrame(wall, stop, aspect, verticalFov) {
   const pageAspect=aspect*view.pageWidth/view.pageHeight;
   const width = Math.min(availableWidth*view.wallCoverage, stop.width??Infinity, availableHeight*view.wallCoverage*pageAspect);
   const height = width/pageAspect;
-  const center = [wx + lateral*nz + .12*nx, y, wz - lateral*nx + .12*nz];
+  const center = [wx + lateral*nz + wallStyle.wallOffset*nx, y, wz - lateral*nx + wallStyle.wallOffset*nz];
   const fitDistance = height/(2*Math.tan(verticalFov*Math.PI/360));
   const distance = reference
     ? (reference[0]-center[0])*nx + (reference[2]-center[2])*nz
-    : Math.max(1,fitDistance);
+    : Math.max(wallStyle.minCameraDistance,fitDistance);
   const yaw = Math.atan2(nx,nz);
   return {width,height,center,position:reference??[center[0]+distance*nx,y,center[2]+distance*nz],
-    quaternion:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],zoom:view.pageHeight*distance/fitDistance,near:distance*.998};
+    quaternion:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],zoom:view.pageHeight*distance/fitDistance,near:distance*wallStyle.nearFraction};
 }
 
 const poseKey = p => p.position.join(',')+';'+p.quaternion.join(',');
@@ -48,7 +48,7 @@ export function frameRoute(route, pages, frames) {
   return {...route,waypoints:route.waypoints.map(p=>{
     const frame=frames.get(pages.get(poseKey(p)));
     return frame ? {...p,position:frame.position,quaternion:frame.quaternion,zoom:frame.zoom,near:frame.near}
-                 : {...p,zoom:1,near:.5};
+                 : {...p,zoom:1,near:sceneSettings.near};
   })};
 }
 
@@ -62,8 +62,8 @@ export function routeLens(waypoints,time) {
       // Clear foreground street furniture only on the final approach. A
       // stationary leg between two views of the same page stays clear.
       if(start.position===end.position)return {zoom,near:start.near};
-      const edge=Math.max(0,1-Math.min(t,1-t)/.12);
-      const near=.5+((t<.5?start:end).near-.5)*edge*edge;
+      const edge=Math.max(0,1-Math.min(t,1-t)/wallStyle.clippingTransition);
+      const near=sceneSettings.near+((t<.5?start:end).near-sceneSettings.near)*edge*edge;
       return {zoom,near};
     }
     time-=start.duration;

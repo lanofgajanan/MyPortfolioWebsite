@@ -1,4 +1,4 @@
-import {scroll, welcome, view} from './tour-config.js';
+import {scroll, welcome, view, copy, routePlan, sceneSettings, theme} from './tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
 import {resetSeed} from './engine/rng.js';
@@ -20,19 +20,26 @@ async function load(path){
   return response.json();
 }
 async function start(){
+  for(const [name,value] of Object.entries(theme))document.documentElement.style.setProperty('--'+name,value);
+  $('welcome').textContent=copy.welcome;
+  document.querySelector('header strong').textContent=copy.name;
+  document.querySelector('main h1').textContent=copy.introTitle;
+  document.querySelector('main p').textContent=copy.introBody;
+  $('close').textContent=copy.close;
   const [about,overhead,bundle]=await Promise.all([
-    load('/city/about.json'),load('/city/routes/overhead.json'),load('/city/routes/districts.json')
+    load(routePlan.aboutFile),load(routePlan.overheadFile),load(routePlan.districtsFile)
   ]);
   const routes={about,overhead,...bundle.routes};
   const tracks=tourPaths(routes);
   const canvas=document.querySelector('canvas'), scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(view.fovDegrees,1,.5,4200);
-  const renderer=new T.WebGLRenderer({canvas,antialias:true});
+  const camera=new T.PerspectiveCamera(view.fovDegrees,1,sceneSettings.near,sceneSettings.far);
+  const renderer=new T.WebGLRenderer({canvas,antialias:sceneSettings.antialias});
   renderer.setPixelRatio(Math.min(devicePixelRatio,view.pixelRatioLimit));
-  resetSeed(1337);
+  resetSeed(sceneSettings.seed);
   const data=generateCity();
   const world=buildScene(scene,data,generateGlitchCubes(data.buildingBoxes));
-  const map=indexCity('legacy/1337',data.buildingBoxes);
+  const map=indexCity(sceneSettings.layout+'/'+sceneSettings.seed,data.buildingBoxes);
+  for(const [id,overrides] of Object.entries(routePlan.wallOverrides))Object.assign(bundle.signs[id],overrides);
   const walls=installWalls(scene,camera,canvas,world.buildingMesh,map,bundle.signs,()=>{
     // Finish any pending wheel movement at the currently displayed camera pose.
     cancelGlide();window.scrollTo({top:position/tracks[current].length*scrollExtent(),behavior:'instant'});
@@ -68,8 +75,8 @@ async function start(){
       const next=direction>0
         ? track.segments.find(s=>s.action && s.start>cursor)
         : track.segments.findLast(s=>s.action && s.start<cursor);
-      const target=leg.welcome ? (direction>0?leg.length+.015:0)
-        : next ? next.start+next.length*.5 : direction>0?track.length:0;
+      const target=leg.welcome ? (direction>0?leg.length+scroll.landingInset:0)
+        : next ? next.start+next.length*scroll.assistStopFraction : direction>0?track.length:0;
       glide={from:scrollY,to:target/track.length*extent,start:performance.now(),duration:leg.welcome?welcome.glideMs:scroll.glideMs};
     },scroll.assistDelayMs);
   },{passive:true});
@@ -139,24 +146,24 @@ async function start(){
     $('welcome').hidden=!s.welcome || fraction>welcome.titleCutoff;
     active=s.action;
     const isAbout=s.key==='about' && !s.welcome;
-    const hideIntro=!isAbout || position>root.segments[0].length+.36;
-    const hideBack=!parents.length && (!isAbout || position<root.segments[0].length+.6);
+    const hideIntro=!isAbout || position>root.segments[0].length+scroll.introDistance;
+    const hideBack=!parents.length && (!isAbout || position<root.segments[0].length+scroll.skipButtonDistance);
     const atEnd=position>=track.length-.01;
     if(previousSegment===s && previousIntro===hideIntro && previousBack===hideBack && previousEnd===atEnd)return;
     previousSegment=s;previousIntro=hideIntro;previousBack=hideBack;previousEnd=atEnd;
     intro.hidden=hideIntro;
     $('district').textContent=parents.length ? [...parents.slice(1).map(p=>p.name),current].join(' / ') :
-      s.welcome?'Legacy City':isAbout?'About Me':active?.branch || 'Districts';
+      s.welcome?copy.city:isAbout?copy.about:active?.branch || copy.districts;
     action.hidden=!active;
-    if(active)action.textContent=active.branch?'Enter '+active.branch:'Read '+cards[active.card].title;
+    if(active)action.textContent=active.branch?copy.enter+' '+active.branch:copy.read+' '+cards[active.card].title;
     back.hidden=hideBack;
-    back.textContent=parents.length?'Back to '+(parents.at(-1).name==='City'?'districts':parents.at(-1).name):'Skip to districts';
-    $('hint').textContent=active?.branch?'Enter or scroll past ↓':active?.card?'Select the wall or keep scrolling ↓':
-      s.to<s.from?'Returning · scroll ↓':atEnd?'End of tour · scroll up to revisit':'Scroll to explore ↓';
+    back.textContent=parents.length?copy.back+' '+(parents.at(-1).name==='City'?copy.parentCity:parents.at(-1).name):copy.skip;
+    $('hint').textContent=active?.branch?copy.enterHint:active?.card?copy.readHint:
+      s.to<s.from?copy.returnHint:atEnd?copy.endHint:copy.scrollHint;
   }
   update();
   renderer.setAnimationLoop(now=>{
-    const dt=Math.min((now-last)/1000,.12);last=now;
+    const dt=Math.min((now-last)/1000,sceneSettings.maxFrameSeconds);last=now;
     if(!walls.dialog.open){
       if(glide){
         const t=T.MathUtils.clamp((now-glide.start)/Math.max(1,glide.duration),0,1);
@@ -175,5 +182,5 @@ async function start(){
   });
 }
 start().catch(error=>{
-  console.error(error);$('hint').textContent='City view unavailable';document.body.style.minHeight='100vh';
+  console.error(error);$('hint').textContent=copy.error;document.body.style.minHeight='100vh';
 });

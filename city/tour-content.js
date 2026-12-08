@@ -1,12 +1,1 @@
-export const cards = {
-  about: {title:'Gajanan Lohar', lines:['Computer science at Scaler','Focused on cybersecurity'], body:'I study computer science at Scaler School of Technology, with a focus on cybersecurity.'},
-  build: {title:'What I build', lines:['Narrative games in Unity','Systems I host myself'], body:'I build narrative games, run my own infrastructure, and experiment with interactive worlds.'},
-  cyberspace: {title:'Cyberspace', lines:['A procedural city in Three.js','Explore the project'], body:'This portfolio runs inside Legacy City. A seeded generator lays out its streets and buildings, while recorded camera paths connect the districts.', image:'/city/projects.webp', link:['Source on GitHub','https://github.com/lanofgajanan/Cyberspace']},
-  'city-map': {title:'City map',lines:['Buildings, walls and routes','Open the editor'],body:'Each building and wall has an address. The map editor uses those addresses to frame a facade, place a stop, and generate a camera route between stops.',link:['Explore Cyberspace','https://github.com/lanofgajanan/Cyberspace']},
-  evilduck: {title:'EvilDuck',lines:['Cybersecurity project','View repository'],body:'Visit the public EvilDuck repository.',link:['EvilDuck on GitHub','https://github.com/lanofgajanan/EvilDuck']},
-  aegis: {title:'Aegis',lines:['Self-hosted infrastructure','Explore the device'],body:'Aegis brings private DNS, personal cloud storage, and remote access together on a mini PC.',link:['Visit the Aegis project page','/aegis/']},
-  education: {title:'Education',lines:['Scaler School of Technology','Computer science'],body:'I study computer science at Scaler School of Technology, with a particular interest in cybersecurity.'},
-  wellcheck: {title:'WellCheck',lines:['A 12-hour hackathon build','React Native + Firebase'],body:'Built during a 12-hour hackathon, WellCheck connects elderly users and volunteers through SOS alerts, medicine reminders, and check-ins.',link:['WellCheck on GitHub','https://github.com/lanofgajanan/WellCheck']},
-  email: {title:'Email',lines:['Get in touch','Open contact details'],body:'You can reach me at lanofgajanan@gmail.com.',link:['Send an email','mailto:lanofgajanan@gmail.com']},
-  github: {title:'GitHub',lines:['Gajanan Lohar','Browse repositories'],body:'Find my projects and development updates on GitHub.',link:['Visit my GitHub profile','https://github.com/lanofgajanan']}
-};
+export {cards} from './tour-config.js';

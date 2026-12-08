@@ -1,4 +1,4 @@
-import {scroll, welcome} from './tour-config.js';
+import {scroll, welcome, routePlan} from './tour-config.js';
 // Times refer to the original v1 replay. Lengths are scroll distances in viewport heights.
 export function tourPaths(routes) {
   const tracks = {};
@@ -15,9 +15,10 @@ export function tourPaths(routes) {
   function itinerary(name,legs) {
     district(name,legs.flatMap(key=>[advance(key,0,end(key)),hold(key,end(key),{card:key})]));
   }
+  const [start, approach, first, transfer, second]=routePlan.aboutTimes;
   const about=[
-    segment('about',0,10.8,scroll.aboutDistances[0]),segment('about',10.8,11,scroll.aboutDistances[1]),hold('about',11,{card:'about'}),
-    segment('about',11,12,scroll.aboutDistances[2]),segment('about',12,13.5,scroll.aboutDistances[3]),hold('about',13.5,{card:'build'})
+    segment('about',start,approach,scroll.aboutDistances[0]),segment('about',approach,first,scroll.aboutDistances[1]),hold('about',first,{card:'about'}),
+    segment('about',first,transfer,scroll.aboutDistances[2]),segment('about',transfer,second,scroll.aboutDistances[3]),hold('about',second,{card:'build'})
   ];
   // Pin branch entrances exactly at recorded poses, with room to read or scroll past.
   function through(key,stops) {
@@ -34,25 +35,16 @@ export function tourPaths(routes) {
     if(previous<end(key))sequence.push(advance(key,previous,end(key)));
     return sequence;
   }
-  const skylineEnd=routes.overhead.waypoints.slice(0,4).reduce((t,w)=>t+w.duration,0);
+  const skylineEnd=routes.overhead.waypoints.slice(0,routePlan.skylineExitIndex).reduce((t,w)=>t+w.duration,0);
   tracks.City=[{...segment('about',0,0,welcome.scrollDistance),welcome:true},...about,advance('overhead',0,skylineEnd)];
-  for(const [key,branch,preview] of [
-    ['projects-arrival','Projects','evilduck'],
-    ['to-records','Records','education'],
-    ['to-contact','Contact','email']
-  ]){
+  for(const [key,branch,preview] of routePlan.districtEntries){
     const flight=segment(key,0,end(key),scroll.districtDistances[branch]);
     flight.ease=true;
     tracks.City.push(flight,hold(key,end(key),{branch,preview}));
   }
-  const projects=through('projects',[[4,'Cyberspace','cyberspace'],
-    [5,'EvilDuck','evilduck'],[6,'Aegis','aegis']]);
+  const projects=through('projects',routePlan.projectEntries);
   district('Projects',projects,projects.filter(s=>s.key==='projects'));
-  itinerary('Cyberspace',['cyberspace','city-map']);
-  itinerary('EvilDuck',['evilduck']);
-  itinerary('Aegis',['aegis']);
-  itinerary('Records',['education','wellcheck']);
-  itinerary('Contact',['email','github']);
+  for(const [name,legs] of Object.entries(routePlan.itineraries))itinerary(name,legs);
   for(const [name,segments] of Object.entries(tracks)){
     let length=0;
     for(const s of segments){

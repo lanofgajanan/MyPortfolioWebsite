@@ -13,17 +13,17 @@ export function createStreetLife(routes) {
     }
     const length=distances.at(-1);
     if(length<1)continue;
-    const count=Math.max(2,Math.floor(length/Math.max(1,traffic.spacing)));
+    const count=Math.max(traffic.minimumPairs,Math.floor(length/Math.max(1,traffic.spacing)));
     function add(i,kind,speed,offset,y,w,h,d,color){
       actors.push({points:route.points,distances,length,phase:(i+.27)*length*1.618,
         speed,offset,y,w,h,d,color,kind});
     }
     const cars=route.downtown ? traffic.downtownCars : traffic.outerCars;
     for(let i=0;i<count;i++){
-      add(i,'car',traffic.carSpeed+i%4,route.width*.24,.7,1.45,1.25,3.1,cars[i%cars.length]);
-      add(i+count,'walker',traffic.walkerSpeed+i%3*.18,route.width/2+.75,.78,.45,1.55,.43,route.downtown ? traffic.downtownWalkers[i%traffic.downtownWalkers.length] : traffic.outerWalker);
+      add(i,'car',traffic.carSpeed+i%traffic.carSpeedVariants,route.width*traffic.laneOffset,traffic.carHeight,...traffic.carSize,cars[i%cars.length]);
+      add(i+count,'walker',traffic.walkerSpeed+i%traffic.walkerSpeedVariants*traffic.walkerSpeedStep,route.width/2+traffic.sidewalkOffset,traffic.walkerHeight,...traffic.walkerSize,route.downtown ? traffic.downtownWalkers[i%traffic.downtownWalkers.length] : traffic.outerWalker);
     }
-    if(route.rail) add(0,'tram',traffic.tramSpeed,0,10.6,3,3,13,traffic.tramColor);
+    if(route.rail) add(0,'tram',traffic.tramSpeed,0,traffic.tramHeight,...traffic.tramSize,traffic.tramColor);
   }
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),actors.length);
   const transform=new THREE.Object3D();

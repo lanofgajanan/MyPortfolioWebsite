@@ -1,8 +1,9 @@
-export const BG_COLOR = 0x050b16;
-export const EDGE_COLOR = 0x8fe9ff;
-export const WINDOW_COLOR = 0x2c7a94;
-export const ACCENT_COLOR = 0xd6faff;
-export const GROUND_COLOR = 0x1c4a5c;
+import {sceneSettings} from '../tour-config.js';
+export const BG_COLOR = sceneSettings.background;
+export const EDGE_COLOR = sceneSettings.edges;
+export const WINDOW_COLOR = sceneSettings.windows;
+export const ACCENT_COLOR = sceneSettings.accents;
+export const GROUND_COLOR = sceneSettings.ground;
 
 export const SOVIET_PALETTE = {
   edge: 0xd4dcde,

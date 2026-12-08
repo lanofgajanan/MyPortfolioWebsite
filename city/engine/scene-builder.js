@@ -1,3 +1,4 @@
+import {sceneSettings} from '../tour-config.js';
 import { createStreetLife } from './street-life.js';
 import * as THREE from "three";
 import { BG_COLOR, EDGE_COLOR, WINDOW_COLOR, ACCENT_COLOR, GROUND_COLOR, blendedColor } from "./colors.js";
@@ -149,12 +150,12 @@ function makeTrafficLine(verts) {
 export function buildScene(scene, cityData, glitchCubes, options = {}) {
   const palette = Object.assign({}, cityData.palette, options.palette);
   scene.background = new THREE.Color(BG_COLOR);
-  scene.fog = new THREE.Fog(BG_COLOR, 260, 3600);
+  scene.fog = new THREE.Fog(BG_COLOR, sceneSettings.fogStart, sceneSettings.fogEnd);
 
   const buildingMesh = buildBuildingMesh(cityData.buildingBoxes);
   scene.add(buildingMesh);
 
-  const glitchMesh = buildGlitchMesh(glitchCubes, 0.65, palette.edge ?? EDGE_COLOR);
+  const glitchMesh = buildGlitchMesh(glitchCubes, sceneSettings.glitch.densityScale, palette.edge ?? EDGE_COLOR);
   scene.add(glitchMesh);
 
   const terrainMesh = buildTerrainMesh(cityData.terrain);
@@ -242,13 +243,7 @@ export function buildScene(scene, cityData, glitchCubes, options = {}) {
   }
 
   let glitchUserVisible = true;
-  const glitchAnimConfig = {
-    speedScale: 1.0,
-    extrudeScale: 1.0,
-    sizeScale: 1.0,
-    densityScale: 0.65,
-    jitterScale: 1.0,
-  };
+  const glitchAnimConfig = {...sceneSettings.glitch};
   let glitchTime = 0;
   let glitchNeedsStaticUpdate = false;
 
