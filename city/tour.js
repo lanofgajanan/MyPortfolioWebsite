@@ -1,108 +1,179 @@
+import {scroll, welcome, view} from './tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
 import {resetSeed} from './engine/rng.js';
 import {generateGlitchCubes} from './engine/glitch-cubes.js';
 import {buildScene} from './engine/scene-builder.js';
 import {createCameraReplay} from './engine/camera-replay.js';
+import {indexCity} from './engine/city-map.js';
+import {tourPaths} from './tour-paths.js';
+import {installWalls} from './tour-walls.js';
+import {cards} from './tour-content.js';
+import {bindPages,frameRoute,routeLens} from './page-framing.js';
 
-const hint = document.querySelector('#hint');
-const intro = document.querySelector('main');
-const back = document.querySelector('button');
-const scene = new T.Scene();
-const camera = new T.PerspectiveCamera(55, 1, .5, 4200);
-
-function addWall(buildings, waypoint, lines) {
-  camera.position.fromArray(waypoint.position);
-  camera.quaternion.fromArray(waypoint.quaternion);
-  camera.updateMatrixWorld();
-  const ray = new T.Raycaster();
-  // Prefer the facade closest to the middle of the recorded frame.
-  for (const y of [0, -.08, -.16, -.3]) {
-    for (const x of [0, -.1, .1, -.22, .22]) {
-      ray.setFromCamera({x,y}, camera);
-      const hit = ray.intersectObject(buildings)[0];
-      if (!hit || Math.abs(hit.face.normal.y) > .1) continue;
-      const transform = new T.Matrix4();
-      buildings.getMatrixAt(hit.instanceId, transform);
-      const size = new T.Vector3().setFromMatrixScale(transform);
-      const normal = hit.face.normal.clone();
-      const width = Math.min((normal.x ? size.z : size.x) * .94, size.y * 2.8);
-      const center = normal.clone().multiplyScalar(.5).applyMatrix4(transform);
-      center.y = T.MathUtils.clamp(hit.point.y, center.y-size.y/2+width/6, center.y+size.y/2-width/6);
-      normal.transformDirection(transform);
-      const surface = document.createElement('canvas');
-      surface.width = 1200; surface.height = 400;
-      const ink = surface.getContext('2d');
-      ink.fillStyle = '#06121b'; ink.fillRect(0,0,1200,400);
-      ink.fillStyle = '#8fe9ff'; ink.font = 'bold 98px sans-serif';
-      ink.fillText(lines[0],32,132,1136);
-      ink.fillStyle = '#e3f9ff'; ink.font = '64px sans-serif';
-      lines.slice(1).forEach((line,i)=>ink.fillText(line,32,245+i*80,1136));
-      const texture = new T.CanvasTexture(surface);
-      texture.colorSpace = T.SRGBColorSpace;
-      const sign = new T.Mesh(new T.PlaneGeometry(width,width/3),new T.MeshBasicMaterial({map:texture}));
-      sign.position.copy(center).addScaledVector(normal,.12);
-      sign.lookAt(sign.position.clone().add(normal));
-      scene.add(sign);
-      return;
-    }
-  }
-  throw new Error('No visible facade at the recorded waypoint');
+const $=id=>document.getElementById(id);
+async function load(path){
+  const url=new URL(path,import.meta.url);
+  url.search=new URL(import.meta.url).search;
+  const response=await fetch(url,{cache:'no-cache'});
+  if(!response.ok)throw Error('Cannot load '+path);
+  return response.json();
 }
-
-async function start() {
-  const response = await fetch('/city/about.json');
-  const route = await response.json();
-  const renderer = new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true});
-  function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    renderer.setSize(innerWidth,innerHeight,false);
-    camera.aspect = innerWidth/innerHeight;
-    // Keep the wall copy in frame on portrait displays.
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(55 / 2)) / Math.min(1, camera.aspect)));
-    camera.updateProjectionMatrix();
-  }
-  resize();
-  addEventListener('resize',resize);
+async function start(){
+  const [about,overhead,bundle]=await Promise.all([
+    load('/city/about.json'),load('/city/routes/overhead.json'),load('/city/routes/districts.json')
+  ]);
+  const routes={about,overhead,...bundle.routes};
+  const tracks=tourPaths(routes);
+  const canvas=document.querySelector('canvas'), scene=new T.Scene();
+  const camera=new T.PerspectiveCamera(view.fovDegrees,1,.5,4200);
+  const renderer=new T.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,view.pixelRatioLimit));
   resetSeed(1337);
-  const data = generateCity();
-  const world = buildScene(scene,data,generateGlitchCubes(data.buildingBoxes));
-  // Choose the same facade on all displays, using a landscape reference frame.
-  camera.aspect = 16/9; camera.fov = 55; camera.updateProjectionMatrix();
-  addWall(world.buildingMesh,route.waypoints[6],['Gajanan Lohar','Computer science at Scaler','Focused on cybersecurity']);
-  addWall(world.buildingMesh,route.waypoints[8],['What I build','Narrative games in Unity','Systems I host myself']);
-  resize();
-  const replay = createCameraReplay({setReplayPose(pose) {
-    camera.position.copy(pose.position); camera.quaternion.copy(pose.quaternion);
-  }});
-  replay.importJSON(JSON.stringify(route));
-  const pacing = [[0,0],[.33,10.8],[.46,11],[.56,11.1],[.65,12],[.72,13.35],[.81,13.5]];
-  const entrance = new T.Vector3().fromArray(route.waypoints[0].position);
-  const facing = new T.Quaternion().fromArray(route.waypoints[0].quaternion);
-  back.onclick = ()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'});
-  let progress = 0, last = performance.now();
-  renderer.setAnimationLoop(now=>{
-    const dt = Math.min((now-last)/1000,.12); last=now;
-    const target = scrollY/(document.documentElement.scrollHeight-innerHeight);
-    progress = T.MathUtils.lerp(progress,T.MathUtils.clamp(target,0,1),1-Math.exp(-dt*9));
-    const i = pacing.findIndex(([p])=>p>=progress);
-    if (i>0) {
-      const [a,t] = pacing[i-1], [b,u] = pacing[i];
-      replay.seek(T.MathUtils.lerp(t,u,(progress-a)/(b-a)));
-    } else if (i===0) replay.seek(0);
-    else {
-      replay.seek(13.5);
-      const u=T.MathUtils.smoothstep(progress,.84,1);
-      camera.position.lerp(entrance,u);
-      camera.position.y+=95*Math.sin(Math.PI*u);
-      camera.quaternion.slerp(facing,u);
+  const data=generateCity();
+  const world=buildScene(scene,data,generateGlitchCubes(data.buildingBoxes));
+  const map=indexCity('legacy/1337',data.buildingBoxes);
+  const walls=installWalls(scene,camera,canvas,world.buildingMesh,map,bundle.signs,()=>{
+    // Finish any pending wheel movement at the currently displayed camera pose.
+    cancelGlide();window.scrollTo({top:position/tracks[current].length*scrollExtent(),behavior:'instant'});
+  });
+  // Keep the editor's interpolation for every leg, including those traversed backwards.
+  const players={}, fitted={}, pages=bindPages(routes,tracks);
+  for(const key of Object.keys(routes)){
+    const player=createCameraReplay({setReplayPose(pose){
+      camera.position.copy(pose.position);camera.quaternion.copy(pose.quaternion);
+    }});
+    players[key]=player;
+  }
+
+  let current='City', position=0, active=null, last=performance.now(),height=innerHeight;
+  const parents=[];
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let lastScroll=0, direction=0, idle=0, glide=null;
+  function cancelGlide(){glide=null;clearTimeout(idle);}
+  for(const event of ['wheel','touchstart','pointerdown','keydown']){
+    window.addEventListener(event,cancelGlide,{passive:true});
+  }
+  // After a short scroll through a travel leg, carry the camera to the next
+  // reading stop. Inside a page's hold, the browser keeps its native scroll.
+  window.addEventListener('scroll',()=>{
+    const y=scrollY, delta=y-lastScroll;lastScroll=y;
+    if(!scroll.assist || !delta || glide || walls.dialog.open || reducedMotion.matches)return;
+    direction=Math.sign(delta);clearTimeout(idle);
+    idle=setTimeout(()=>{
+      if(walls.dialog.open)return;
+      const track=tracks[current], extent=scrollExtent(), cursor=scrollY/extent*track.length;
+      const leg=track.segments.find(s=>cursor<s.start+s.length);
+      if(!leg || leg.action)return;
+      const next=direction>0
+        ? track.segments.find(s=>s.action && s.start>cursor)
+        : track.segments.findLast(s=>s.action && s.start<cursor);
+      const target=leg.welcome ? (direction>0?leg.length+.015:0)
+        : next ? next.start+next.length*.5 : direction>0?track.length:0;
+      glide={from:scrollY,to:target/track.length*extent,start:performance.now(),duration:leg.welcome?welcome.glideMs:scroll.glideMs};
+    },scroll.assistDelayMs);
+  },{passive:true});
+  function scrollExtent(){return Math.max(1,document.documentElement.scrollHeight-innerHeight);}
+  function setPosition(name,cursor){
+    cancelGlide();current=name;position=cursor;active=null;
+    document.body.style.minHeight=Math.ceil((tracks[name].length+1)*height)+'px';
+    window.scrollTo({top:cursor/tracks[name].length*scrollExtent(),behavior:'instant'});
+    lastScroll=scrollY;
+  }
+  function resize(){
+    height=innerHeight;camera.aspect=canvas.clientWidth/height;
+    camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(view.fovDegrees/2))/Math.min(1,camera.aspect)));
+    camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,height,false);
+    const frames=walls.resize();
+    for(const [key,route] of Object.entries(routes)){
+      fitted[key]=frameRoute(route,pages,frames);
+      players[key].importJSON(JSON.stringify(fitted[key]));
     }
-    intro.hidden=progress>.075;
-    back.hidden=progress<.12 || progress>.985;
-    document.querySelector('#district').textContent=progress>.985?'Districts':'About Me';
-    hint.textContent=progress>.985?'District entrance · Scroll up to revisit':'Scroll to explore ↓';
-    world.update(dt);
-    renderer.render(scene,camera);
+    setPosition(current,position);
+  }
+  history.scrollRestoration='manual';resize();addEventListener('resize',resize);
+  const root=tracks.City;
+  const overheadStart=root.segments.find(s=>s.key==='overhead').start;
+  const intro=document.querySelector('main'),action=$('action'),back=$('back');
+  let previousSegment=null, previousIntro=false, previousBack=false, previousEnd=false;
+  function leave(){
+    const parent=parents.pop();
+    if(parent)setPosition(parent.name,parent.position);
+    else setPosition('City',overheadStart);
+    update();
+  }
+  function activate(){
+    if(!active || walls.dialog.open)return;
+    if(active.card){walls.open(active.card);return;}
+    parents.push({name:current,position});
+    setPosition(active.branch,0);update();
+  }
+  action.onclick=activate;back.onclick=leave;
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter' && active?.branch && !e.repeat && !walls.dialog.open &&
+       !e.target.closest('a,button,dialog,input')){
+      e.preventDefault();activate();
+    }
+  });
+  const landing=new T.Vector3(...about.waypoints[0].position);
+  const landingAngle=Math.atan2(landing.x,landing.z);
+  let orbitAngle=landingAngle+welcome.startingAngle;
+  function update(){
+    const track=tracks[current];
+    const s=track.segments.find(s=>position<s.start+s.length) || track.segments.at(-1);
+    const fraction=T.MathUtils.clamp((position-s.start)/s.length,0,1);
+    const time=T.MathUtils.lerp(s.from,s.to,s.ease ? T.MathUtils.smoothstep(fraction,0,1) : fraction);
+    players[s.key].seek(time);
+    const {zoom,near}=routeLens(fitted[s.key].waypoints,time);
+    if(camera.zoom!==zoom || camera.near!==near){
+      camera.zoom=zoom;camera.near=near;camera.updateProjectionMatrix();
+    }
+    if(s.welcome){
+      const t=T.MathUtils.smoothstep(fraction,0,1);
+      const arc=Math.atan2(Math.sin(landingAngle-orbitAngle),Math.cos(landingAngle-orbitAngle));
+      const angle=orbitAngle+arc*t, radius=T.MathUtils.lerp(welcome.orbitRadius,Math.hypot(landing.x,landing.z),t);
+      const rotation=camera.quaternion.clone();
+      camera.position.set(Math.sin(angle)*radius,T.MathUtils.lerp(welcome.orbitHeight,landing.y,t),Math.cos(angle)*radius);
+      camera.lookAt(0,welcome.lookAtHeight,0);camera.quaternion.slerp(rotation,t);
+    }
+    $('welcome').hidden=!s.welcome || fraction>welcome.titleCutoff;
+    active=s.action;
+    const isAbout=s.key==='about' && !s.welcome;
+    const hideIntro=!isAbout || position>root.segments[0].length+.36;
+    const hideBack=!parents.length && (!isAbout || position<root.segments[0].length+.6);
+    const atEnd=position>=track.length-.01;
+    if(previousSegment===s && previousIntro===hideIntro && previousBack===hideBack && previousEnd===atEnd)return;
+    previousSegment=s;previousIntro=hideIntro;previousBack=hideBack;previousEnd=atEnd;
+    intro.hidden=hideIntro;
+    $('district').textContent=parents.length ? [...parents.slice(1).map(p=>p.name),current].join(' / ') :
+      s.welcome?'Legacy City':isAbout?'About Me':active?.branch || 'Districts';
+    action.hidden=!active;
+    if(active)action.textContent=active.branch?'Enter '+active.branch:'Read '+cards[active.card].title;
+    back.hidden=hideBack;
+    back.textContent=parents.length?'Back to '+(parents.at(-1).name==='City'?'districts':parents.at(-1).name):'Skip to districts';
+    $('hint').textContent=active?.branch?'Enter or scroll past ↓':active?.card?'Select the wall or keep scrolling ↓':
+      s.to<s.from?'Returning · scroll ↓':atEnd?'End of tour · scroll up to revisit':'Scroll to explore ↓';
+  }
+  update();
+  renderer.setAnimationLoop(now=>{
+    const dt=Math.min((now-last)/1000,.12);last=now;
+    if(!walls.dialog.open){
+      if(glide){
+        const t=T.MathUtils.clamp((now-glide.start)/Math.max(1,glide.duration),0,1);
+        window.scrollTo({top:T.MathUtils.lerp(glide.from,glide.to,T.MathUtils.smoothstep(t,0,1)),behavior:'instant'});
+        lastScroll=scrollY;
+        if(t===1)glide=null;
+      }
+      if(current==='City' && scrollY===0 && position<.001 && !reducedMotion.matches)orbitAngle+=dt*welcome.orbitSpeed;
+      const length=tracks[current].length;
+      const target=T.MathUtils.clamp(scrollY/scrollExtent(),0,1)*length;
+      position=T.MathUtils.lerp(position,target,1-Math.exp(-dt*scroll.followRate));
+      if(parents.length && target>=length-.001 && position>=length-.012)leave();
+      else update();
+    }
+    world.update(dt);renderer.render(scene,camera);
   });
 }
-start().catch(error=>{console.error(error);hint.textContent='City view unavailable';document.body.style.minHeight='100vh';});
+start().catch(error=>{
+  console.error(error);$('hint').textContent='City view unavailable';document.body.style.minHeight='100vh';
+});

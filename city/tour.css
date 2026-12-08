@@ -1,1 +1,20 @@
 *{box-sizing:border-box}html{background:#050b16;color:#e3f9ff;font:16px system-ui,sans-serif}body{margin:0;min-height:620vh}canvas{position:fixed;inset:0;width:100%;height:100%}header,footer,main{position:fixed;left:clamp(18px,4vw,64px);right:clamp(18px,4vw,64px)}header,footer{display:flex;align-items:center;justify-content:space-between;font-family:monospace;text-shadow:0 1px 5px black}header{top:24px}header span{color:#90ebff}footer{bottom:24px}button{color:inherit;background:#050c17e8;border:1px solid #638e9e;padding:10px 14px;font:inherit;cursor:pointer}main{bottom:17%;max-width:440px;padding:16px 20px;border-left:2px solid #8fe9ff;background:#050b16eb}h1{margin:0;font-size:clamp(2rem,5vw,4rem);letter-spacing:-.055em}p{margin:.65rem 0 0;line-height:1.5}
+
+html {overflow-anchor:none;scroll-behavior:auto}
+body{overscroll-behavior-y:none}
+footer{pointer-events:none;gap:12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:auto}
+#action{border-color:#8fe9ff;color:#bff4ff}
+dialog{position:fixed;max-width:min(32rem,92vw);width:100%;max-height:88dvh;margin:auto;border:1px solid #6395a8;border-radius:4px;padding:clamp(18px,4vw,32px);background:#0b1822;color:#e3f9ff;box-shadow:0 16px 75px #0009}
+dialog::backdrop{background:#020a14b8}
+dialog h2{font-size:clamp(1.65rem,5vw,2.5rem);margin:0 0 .5rem}
+#close{display:block;margin:1.25rem 0 0 auto}
+dialog img{width:100%;height:auto;display:block;margin:.8rem 0}
+dialog img[hidden],dialog a[hidden]{display:none}
+dialog a{display:inline-block;color:#96ecff;margin-top:1rem}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:620px){footer{align-items:flex-start;flex-direction:column-reverse}nav{justify-content:flex-start}button{min-height:42px}}
+
+#welcome{position:fixed;top:44%;left:5%;right:5%;text-align:center;font-size:clamp(2rem,6vw,5rem);font-weight:700;letter-spacing:-.045em;text-shadow:0 2px 12px #020711,0 1px 3px #020711;pointer-events:none;animation:welcome-in .55s ease-out both}
+@keyframes welcome-in{from{opacity:0;transform:translateY(.25em)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#welcome{animation:none}}

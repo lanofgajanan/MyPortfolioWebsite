@@ -1,0 +1,10 @@
+[Unit]
+Description=Local Cyberspace portfolio preview
+
+[Service]
+ExecStart=/usr/bin/python3 "%h/Github Repos/MyPortfolioWebsite/scripts/preview.py"
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

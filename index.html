@@ -51,14 +51,30 @@
     }
     </script>
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
-    <script type="importmap">{"imports":{"three":"/city/three.js"}}</script>
-    <link rel="stylesheet" href="/city/tour.css">
+    <script type="importmap">
+      {"imports":{
+        "three":"/city/three.js",
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=tour-settings-5",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=tour-settings-5",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=tour-settings-5",
+        "/city/page-framing.js":"/city/page-framing.js?v=tour-settings-5",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=tour-settings-5"
+      }}
+    </script>
+    <link rel="stylesheet" href="/city/tour.css?v=tour-settings-5">
   </head>
   <body>
     <canvas aria-label="Legacy City, About Me district"></canvas>
-    <header><strong>Gajanan Lohar</strong><span id="district">About Me</span></header>
-    <main><h1>About me</h1><p>I study computer science at Scaler School of Technology, with a focus on cybersecurity. I build games and run my own systems.</p></main>
-    <footer><span id="hint">Scroll to explore ↓</span><button hidden>Back to districts ↑</button></footer>
-    <script type="module" src="/city/tour.js"></script>
+    <header><strong>Gajanan Lohar</strong><span id="district">Legacy City</span></header>
+    <div id="welcome">Welcome to my website</div>
+    <main hidden><h1>About me</h1><p>I study computer science at Scaler School of Technology, with a focus on cybersecurity. I build games and run my own systems.</p></main>
+    <footer><span id="hint">Scroll to explore ↓</span><nav aria-label="Tour controls">
+      <button id="action" hidden></button><button id="back" hidden></button>
+    </nav></footer>
+    <dialog aria-labelledby="panel-title">
+      <h2 id="panel-title" tabindex="-1" autofocus></h2><img id="panel-image" alt=""><p id="panel-body"></p><a id="panel-link"></a>
+      <button id="close">Back to tour</button>
+    </dialog>
+    <script type="module" src="/city/tour.js?v=tour-settings-5"></script>
   </body>
 </html>
