@@ -124,3 +124,8 @@ export const districts = [
   {key:'records', title:'Records', angle:Math.PI, park:[-75,22,26,27]},
   {key:'contact', title:'Contact', angle:-Math.PI/2, park:[-47,13,29,24]}
 ];
+
+export const motion = {
+  command: 'city.open("legacy")', typingMs: 58, loadingMs: 420, panelWaveMs: 700,
+  welcomeMs: 850, decryptMs: 350, readerCloseMs: 180,
+};

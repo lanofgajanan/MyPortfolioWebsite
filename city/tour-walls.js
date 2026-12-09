@@ -1,4 +1,5 @@
-import {scroll,view,wallStyle} from './tour-config.js';
+import {animate,createTimeline} from './vendor/anime.esm.min.js';
+import {scroll,view,wallStyle,motion} from './tour-config.js';
 import * as T from 'three';
 import {pageFrame} from './page-framing.js';
 
@@ -73,7 +74,7 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
   }
 
   const dialog=document.querySelector('dialog');
-  let lifted=null;
+  let lifted=null,flight=null,closing=false,origin;
   function open(id) {
     if(dialog.open)return;
     if(pause(id)===false)return;
@@ -82,18 +83,36 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     dialog.setAttribute('aria-label',content.title);
     lifted=sign;sign.visible=false;dialog.showModal();
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const center=sign.position.clone().project(camera);
-      const offsetX=center.x*canvas.clientWidth/2, offsetY=-center.y*canvas.clientHeight/2;
-      dialog.animate([{transform:'translate('+offsetX+'px,'+offsetY+'px) scale('+wallStyle.openingScale+')',opacity:wallStyle.openingOpacity},
-                      {transform:'none',opacity:1}],{duration:view.openCardMs,easing:wallStyle.openingEasing});
+      const wallRect=layouts.find(layout=>layout.id===id).host.getBoundingClientRect();
+      const readerRect=dialog.getBoundingClientRect();
+      origin={
+        x:wallRect.left+wallRect.width/2-readerRect.left-readerRect.width/2,
+        y:wallRect.top+wallRect.height/2-readerRect.top-readerRect.height/2,
+        scaleX:wallRect.width/readerRect.width || wallStyle.openingScale,
+        scaleY:wallRect.height/readerRect.height || wallStyle.openingScale
+      };
+      flight=createTimeline().add(dialog,{x:[origin.x,0],y:[origin.y,0],
+        scaleX:[origin.scaleX,1],scaleY:[origin.scaleY,1],
+        opacity:[wallStyle.openingOpacity,1],duration:view.openCardMs,ease:'outCubic'})
+        .add(document.querySelector('#panel-content'),{opacity:[.35,1],duration:view.openCardMs*.65},view.openCardMs*.35);
+
     }
   }
   let edgeScroll=0, lastWheel=0, swipe=null;
   const atEdge=direction=>direction<0 ? dialog.scrollTop<=1 :
     dialog.scrollTop+dialog.clientHeight>=dialog.scrollHeight-1;
-  function resumeFromEdge(direction){
-    dialog.close();
-    resume(direction);
+  function closeReader(direction=0){
+    if(closing || !dialog.open)return;
+    closing=true;
+    flight?.cancel();
+    const finish=()=>{
+      dialog.close();
+      resetReader();
+      if(direction)resume(direction);
+    };
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches || !origin){finish();return;}
+    flight=animate(dialog,{...(direction ? {} : origin),opacity:0,duration:motion.readerCloseMs,
+      ease:'inQuad',onComplete:finish});
   }
   dialog.addEventListener('wheel',event=>{
     if(event.ctrlKey)return;
@@ -108,7 +127,7 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     edgeScroll+=delta;
     if(Math.abs(edgeScroll)<scroll.readerExitPixels)return;
     if(event.cancelable)event.preventDefault();
-    resumeFromEdge(direction);
+    closeReader(direction);
   },{passive:false});
   dialog.addEventListener('touchstart',event=>{
     swipe=event.touches.length===1
@@ -121,20 +140,26 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     const startedAtEdge=delta<0 ? swipe.top : swipe.bottom;
     swipe=null;
     if(startedAtEdge && Math.abs(delta)>=scroll.readerExitPixels && atEdge(Math.sign(delta))){
-      resumeFromEdge(Math.sign(delta));
+      closeReader(Math.sign(delta));
     }
   },{passive:true});
-  dialog.addEventListener('close',()=>{
+  function resetReader(){
+    flight?.revert();
+    flight=null;closing=false;origin=null;
+    for(const prop of ['transform','opacity','translate','scale'])dialog.style.removeProperty(prop);
+    document.querySelector('#panel-content').style.removeProperty('opacity');
     if(lifted)lifted.visible=true;
     lifted=null;
     edgeScroll=0;
     swipe=null;
-  });
-  document.querySelector('#close').onclick=()=>dialog.close();
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open && lifted)resetReader();});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();closeReader();});
+  document.querySelector('#close').onclick=()=>closeReader();
   dialog.onclick=e=>{
     if(e.target!==dialog)return;
     const r=dialog.getBoundingClientRect();
-    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)dialog.close();
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)closeReader();
   };
   const ray=new T.Raycaster(),forward=new T.Vector3();
   canvas.addEventListener('click',e=>{

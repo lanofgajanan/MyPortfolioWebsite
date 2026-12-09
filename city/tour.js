@@ -1,3 +1,4 @@
+import {cityReady,bootFailed,showDistrict,departDistrict} from './tour-motion.js';
 import {scroll, welcome, view, routePlan, sceneSettings, theme} from './tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
@@ -157,6 +158,7 @@ async function start(){
   }
   function enterDistrict(){
     if(!active?.branch || walls.dialog.open)return;
+    departDistrict(districtTitle);
     const branch=active.branch, track=tracks[branch], entry=track.segments[1];
     // Start just inside the district. Scrolling across the lead-in in reverse
     // reaches the same camera pose as the parent overlook.
@@ -221,7 +223,8 @@ async function start(){
       const focusWasOnControl=document.activeElement===districtTitle || document.activeElement===read;
       $('welcome').hidden=!s.welcome;
       districtTitle.hidden=!active?.branch;
-      if(active?.branch)districtTitle.textContent=copy['district-'+active.branch] ?? active.branch;
+      if(active?.branch)districtTitle.setAttribute('aria-label',copy['district-'+active.branch] ?? active.branch);
+      showDistrict(districtTitle);
       read.hidden=!active?.card;
       if(active?.card)read.textContent=copy.read+' '+cards[active.card].title;
       if(focusWasOnControl && document.activeElement.hidden)$('route').focus({preventScroll:true});
@@ -252,6 +255,7 @@ async function start(){
     if(flight.phase===1)glide=null;
   }
   update();
+  let firstFrame=true;
   renderer.setAnimationLoop(now=>{
     const dt=Math.min((now-last)/1000,sceneSettings.maxFrameSeconds);last=now;
     if(!walls.dialog.open){
@@ -274,8 +278,9 @@ async function start(){
       else update();
     }
     world.update(dt);renderer.render(scene,camera);walls.project();
+    if(firstFrame){firstFrame=false;cityReady();}
   });
 }
 start().catch(error=>{
-  console.error(error);$('hint').textContent=errorMessage;document.body.style.minHeight='100vh';
+  bootFailed();console.error(error);$('hint').textContent=errorMessage;document.body.style.minHeight='100vh';
 });

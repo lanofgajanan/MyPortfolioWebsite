@@ -170,3 +170,15 @@ button:focus-visible, a:focus-visible {
   border: var(--wall-border-width) solid var(--wall-border);
   color: var(--wall-text);
 }
+
+#boot { position:fixed; inset:0; z-index:10; background:#050b10; pointer-events:none; }
+#boot pre { position:absolute; left:max(7vw,24px); top:40%; margin:0; color:#a7f4fc; font:500 clamp(16px,2vw,25px)/1.7 var(--hud-font,monospace); }
+#boot code::before { content:'› '; color:#63afbc; }
+#boot code span,#boot output { opacity:0; }
+#boot output { display:block; color:#b7cbd0; }
+#boot.panels { display:grid; grid-template:repeat(4,1fr) / repeat(12,1fr); background:transparent; }
+#boot i { background:#050b10; box-shadow:inset 0 0 0 1px #10212a; }
+.booting :is(#welcome,header,#route) { visibility:hidden; }
+.stroke-word { position:relative; display:inline-block; color:transparent; }
+.stroke-word svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.stroke-word text { font:inherit; stroke:#98ecff; fill:var(--text,#fff); stroke-width:1px; stroke-dasharray:180; }
