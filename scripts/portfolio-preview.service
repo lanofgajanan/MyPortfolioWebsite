@@ -2,7 +2,7 @@
 Description=Local Cyberspace portfolio preview
 
 [Service]
-ExecStart=/usr/bin/python3 "%h/Github Repos/MyPortfolioWebsite/scripts/preview.py"
+ExecStart=/usr/bin/python3 "%h/Github Repos/MyPortfolioWebsite/scripts/preview.py" --port 4179
 Restart=on-failure
 RestartSec=2
 

@@ -8,7 +8,7 @@ Click a wall page or press Enter at a reading stop to open selectable text and l
 
 ## Run locally
 
-Clone the city tour branch, start its Python 3 preview server, and open [localhost:4179](http://localhost:4179/).
+Clone the city tour branch and start its Python 3 preview server.
 
 ```sh
 git clone --branch Update-and-under-devlopment https://github.com/lanofgajanan/MyPortfolioWebsite.git
@@ -16,11 +16,43 @@ cd MyPortfolioWebsite
 python3 scripts/preview.py
 ```
 
-Keep the terminal open while exploring. On Windows, you can run `py -3 scripts/preview.py`.
+Open the URL printed in the terminal and keep the server running while you explore. By default, the operating system assigns a free port. On Windows, you can run `py -3 scripts/preview.py`.
 
-If port 4179 is already in use, check whether the portfolio is open at [localhost:4179](http://localhost:4179/). For a separate preview, run `python3 scripts/preview.py --port 0` and open the URL printed in the terminal. Port 0 lets the operating system pick a free port.
+The preview honors the `PORT` environment variable when present. Pass `--port 4179` to choose a fixed port or `--port 0` to request a free one explicitly. The server binds to loopback by default. For a temporary preview on another device, pass `--host 0.0.0.0` and open the machine’s LAN IP and printed port from that device.
 
-The preview generates asset URLs from file contents, so a normal refresh picks up edits. On the development machine, the portfolio-preview user service already serves this address. Its [unit file](scripts/portfolio-preview.service) specifies the checkout path.
+The preview generates asset URLs from file contents, so a normal refresh picks up edits. The optional [systemd user service](scripts/portfolio-preview.service) uses a fixed port so its bookmark stays at [localhost:4179](http://localhost:4179/).
+
+## Host on your server
+
+The site is static and can be served directly by Caddy, Nginx, or another static file server. Deploy it at the root of a domain or subdomain because the assets use paths like `/city/`.
+
+On a Linux server with Caddy installed, run these commands from the portfolio checkout to publish the site files.
+
+```sh
+sudo install -d -m 755 /srv/portfolio
+sudo cp -R index.html 404.html robots.txt sitemap.xml city aegis /srv/portfolio/
+```
+
+Point your domain’s DNS at the server and allow inbound TCP ports 80 and 443. Add this site block to `/etc/caddy/Caddyfile`, replacing `portfolio.example.com` with your hostname. Caddy can then manage HTTPS for the domain. [Caddy installation](https://caddyserver.com/docs/install) · [Automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+
+```caddyfile
+portfolio.example.com {
+    root * /srv/portfolio
+    file_server
+
+    handle_errors 404 {
+        rewrite * /404.html
+        file_server
+    }
+}
+```
+
+```sh
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+Open your domain over HTTPS and check both the city tour and `/aegis/`. To publish updates, copy the site files again from your updated checkout. If you use a new domain, update the URLs in the sitemap, robots file, and page metadata before publishing.
 
 ## Tune the tour
 
