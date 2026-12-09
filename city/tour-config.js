@@ -5,10 +5,10 @@ export const scroll = {
   districtExitDistance:0.28, // Scrolling past the district entrance returns to the overlook.
   readerExitPixels:48,     // Wheel or swipe distance beyond the reader’s edge.
   readerResumeDistance:0.06, // Scroll into the next flight after dismissing the reader.
-  entryGlideMs: 10500,     // Hands-off flight duration after clicking Enter.
+  entryGlideMs: 7500,     // Hands-off flight duration after clicking Enter.
   entryMaxSpeed: 2.5,     // Maximum automatic playback rate while scrolling forward.
-  glideMs: 9000,          // Default hands-off travel time between stops.
-  travelDistance: 0.9,      // Higher = more manual scrolling for every travel leg.
+  glideMs: 6000,          // Default hands-off travel time between stops.
+  travelDistance: 0.6,      // Higher = more manual scrolling for every travel leg.
   readingDistance: 1,     // Scrolling available while a page stays still.
   assist: true,
   assistDelayMs: 100,     // Wait after the last scroll input before assisting.
@@ -113,7 +113,7 @@ export const theme = {
   "hud-inset": "clamp(18px,4vw,64px)",
   "reader-width": "32rem",
   "reader-height": "88dvh",
-  "welcome-animation": ".55s",
+  "welcome-animation": ".100s",
   "hud-vertical": "24px"
 };
 
