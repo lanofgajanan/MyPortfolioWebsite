@@ -1,0 +1,26 @@
+/* Shared defaults inside each info page. Inline styles or a <style> block in
+   the page's HTML can override these without affecting any other page. */
+@layer defaults {
+  :host { display: block; }
+  * { box-sizing: border-box; }
+  article { display: grid; gap: .8em; overflow-wrap: anywhere; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font: 600 clamp(1.65rem,5vw,2.5rem)/1.1 var(--sign-font,sans-serif); }
+  p { line-height: 1.5; }
+  .subtitle, a { color: var(--link,#96ecff); }
+  img { max-width: 100%; max-height: 14rem; object-fit: contain; }
+  nav { display: flex; flex-wrap: wrap; gap: .5em 1.25em; }
+  a { overflow-wrap: anywhere; }
+  nav a { display: inline-flex; min-height: 44px; align-items: center; }
+
+  :host(.wall-page) article {
+    min-height: 100%;
+    align-content: center;
+    padding: var(--wall-padding);
+    font: clamp(12px, var(--wall-type), 26px)/var(--wall-leading) var(--wall-font);
+  }
+  :host(.wall-page) h2 { font-size: clamp(20px,var(--wall-heading),52px); color: var(--wall-title); }
+  :host(.wall-page) p { line-height: inherit; }
+  :host(.wall-page) img { max-height: 20cqh; }
+  :host(.wall-page) nav a { min-height: 0; }
+}

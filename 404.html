@@ -11,6 +11,10 @@
 </style>
 </head>
 <body>
-  <main><h1>Page not found</h1><a href="/">Return to the city</a></main>
+  <main><h1 data-copy="page-not-found">Page not found</h1><a href="/" data-copy="return-to-the-city">Return to the city</a></main>
+<script type="module">
+import {applyPageLabels} from '/city/tour-content.js';
+window.pageCopyReady = applyPageLabels('not-found').catch(console.error);
+</script>
 </body>
 </html>

@@ -424,11 +424,11 @@
   <div class="header-inner">
     <a href="/" class="home-btn">
       <span>&larr;</span>
-      <span>HOME</span>
+      <span data-copy="home">HOME</span>
     </a>
     <div class="header-tag">
       <span class="dot"></span>
-      <span>AEGIS // SYS_001</span>
+      <span data-copy="system-label">AEGIS // SYS_001</span>
     </div>
   </div>
 </header>
@@ -439,72 +439,72 @@
 <main>
 
   <section class="hero">
-    <h1 class="wordmark" id="wordmark">AEGIS</h1>
-    <p class="tagline" id="tagline">Your data. Your server. Your rules.</p>
+    <h1 class="wordmark" id="wordmark" data-copy="wordmark">AEGIS</h1>
+    <p class="tagline" id="tagline" data-copy="tagline">Your data. Your server. Your rules.</p>
     <div class="status-tag" id="statusTag">
       <span class="dot"></span>
-      STATUS: IN_DEVELOPMENT
+      <span data-copy="status-badge">STATUS: IN_DEVELOPMENT</span>
     </div>
   </section>
 
   <section>
-    <div class="label">What it is</div>
-    <h2>One box, plugged into your own home.</h2>
-    <p>Aegis is a pre-configured mini PC that puts three things you'd otherwise hand to someone else's servers back under your own roof: your DNS traffic, your files, and your access to your own network from anywhere.</p>
-    <p>No subscriptions. No dashboards owned by a company deciding what to do with your data. Just a small machine that works for you.</p>
+    <div class="label" data-copy="overview-label">What it is</div>
+    <h2 data-copy="overview-title">One box, plugged into your own home.</h2>
+    <p data-copy="overview-description">Aegis is a pre-configured mini PC that puts three things you'd otherwise hand to someone else's servers back under your own roof: your DNS traffic, your files, and your access to your own network from anywhere.</p>
+    <p data-copy="overview-detail">No subscriptions. No dashboards owned by a company deciding what to do with your data. Just a small machine that works for you.</p>
   </section>
 
   <section>
-    <div class="label">Capabilities</div>
+    <div class="label" data-copy="capabilities-label">Capabilities</div>
     <ul class="cap-list">
       <li class="cap-item">
-        <span class="cap-mark">01</span>
+        <span class="cap-mark" data-copy="dns-number">01</span>
         <div class="cap-body">
-          <h3>Private DNS &amp; ad-blocking</h3>
-          <p>Network-wide filtering that runs locally — nothing about what you browse leaves the house.</p>
+          <h3 data-copy="dns-title">Private DNS &amp; ad-blocking</h3>
+          <p data-copy="dns-description">Network-wide filtering that runs locally — nothing about what you browse leaves the house.</p>
         </div>
       </li>
       <li class="cap-item">
-        <span class="cap-mark">02</span>
+        <span class="cap-mark" data-copy="cloud-number">02</span>
         <div class="cap-body">
-          <h3>Personal cloud</h3>
-          <p>Your own storage, reachable from anywhere, living on hardware you actually own.</p>
+          <h3 data-copy="cloud-title">Personal cloud</h3>
+          <p data-copy="cloud-description">Your own storage, reachable from anywhere, living on hardware you actually own.</p>
         </div>
       </li>
       <li class="cap-item">
-        <span class="cap-mark">03</span>
+        <span class="cap-mark" data-copy="remote-number">03</span>
         <div class="cap-body">
-          <h3>Secure remote access <span class="cap-planned">planned</span></h3>
-          <p>Reach your home network safely from outside it, without opening it up to the internet.</p>
+          <h3><span data-copy="remote-title">Secure remote access</span> <span class="cap-planned" data-copy="remote-badge">planned</span></h3>
+          <p data-copy="remote-description">Reach your home network safely from outside it, without opening it up to the internet.</p>
         </div>
       </li>
     </ul>
   </section>
 
   <section>
-    <div class="label">Build status</div>
-    <h2>Nothing here is finished yet — here's exactly where it stands.</h2>
+    <div class="label" data-copy="status-label">Build status</div>
+    <h2 data-copy="status-title">Nothing here is finished yet — here's exactly where it stands.</h2>
     <div class="terminal" id="terminal">
-      <div class="term-prompt">root@aegis:~$ <span class="cmd">status</span></div>
+      <div class="term-prompt"><span data-copy="terminal-prompt">root@aegis:~$</span> <span class="cmd" data-copy="terminal-command">status</span></div>
       <br>
-      <div class="term-line" data-text="&gt; hardware ......... <span class='val'>undecided</span>"></div>
-      <div class="term-line" data-text="&gt; software ......... <span class='val'>in_progress</span>"></div>
-      <div class="term-line" data-text="&gt; stage ............ <span class='val'>concept &rarr; dev</span>"></div>
-      <div class="term-meta">last updated: manually, by a human, occasionally<span class="cursor"></span></div>
+      <div class="term-line"><span data-copy="hardware-label">&gt; hardware ......... </span> <span class="val" data-copy="hardware-value">undecided</span></div>
+      <div class="term-line"><span data-copy="software-label">&gt; software ......... </span> <span class="val" data-copy="software-value">in_progress</span></div>
+      <div class="term-line"><span data-copy="stage-label">&gt; stage ............ </span> <span class="val" data-copy="stage-value">concept &rarr; dev</span></div>
+      <div class="term-meta"><span data-copy="terminal-note">last updated: manually, by a human, occasionally</span><span class="cursor"></span></div>
     </div>
   </section>
 
   <section class="philosophy">
-    <div class="label">Why</div>
-    <p>Every convenient cloud service is a company deciding it's fine to hold your data. Aegis starts from the opposite assumption — that the most private option is also the one you can see, touch, and unplug yourself.</p>
+    <div class="label" data-copy="philosophy-label">Why</div>
+    <p data-copy="philosophy-text">Every convenient cloud service is a company deciding it's fine to hold your data. Aegis starts from the opposite assumption — that the most private option is also the one you can see, touch, and unplug yourself.</p>
   </section>
 
   <section class="follow">
-    <div class="label">Follow along</div>
-    <h2>Aegis isn't ready to ship. But you can watch it get there.</h2>
+    <div class="label" data-copy="follow-label">Follow along</div>
+    <h2 data-copy="follow-title">Aegis isn't ready to ship. But you can watch it get there.</h2>
     <div class="follow-links">
-      <a href="https://github.com/lanofgajanan" target="_blank" rel="noopener noreferrer" id="link-github">Development log on GitHub →</a>
-      <a href="mailto:lanofgajanan@gmail.com">Get in touch →</a>
+      <a href="https://github.com/lanofgajanan" target="_blank" rel="noopener noreferrer" id="link-github" data-copy="github-link">Development log on GitHub →</a>
+      <a href="mailto:lanofgajanan@gmail.com" data-copy="contact-link">Get in touch →</a>
     </div>
   </section>
 
@@ -512,27 +512,31 @@
 
 <footer>
   <div style="max-width: var(--max-w); margin: 0 auto; padding: 0 24px; display: flex; justify-content: space-between; align-items: center;">
-    <div>AEGIS — built by Gajanan Lohar</div>
-    <a href="/" style="color: var(--text-dimmer); text-decoration: none;">&larr; Return to main site</a>
+    <div data-copy="footer-credit">AEGIS — built by Gajanan Lohar</div>
+    <a href="/" style="color: var(--text-dimmer); text-decoration: none;" data-copy="footer-home">&larr; Return to main site</a>
   </div>
 </footer>
 
+<script type="module">
+import {applyPageLabels} from '/city/tour-content.js';
+window.pageCopyReady = applyPageLabels('aegis-site').catch(console.error);
+</script>
 <script type="module">
 import { animate, stagger, onScroll, createTimeline, utils } from 'https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.esm.min.js';
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- render term-line innerHTML from data-text ---------- */
-document.querySelectorAll('.term-line').forEach(function(el){
-  el.innerHTML = el.getAttribute('data-text');
-});
+await window.pageCopyReady;
 
 /* ---------- split wordmark into chars ---------- */
 var wordmark = document.getElementById('wordmark');
 var text = wordmark.textContent;
-wordmark.innerHTML = text.split('').map(function(ch){
-  return '<span class="char">' + ch + '</span>';
-}).join('');
+wordmark.replaceChildren(...Array.from(text, ch => {
+  const span = document.createElement('span');
+  span.className = 'char';
+  span.textContent = ch;
+  return span;
+}));
 
 /* ==================================================================
    TERRAIN BACKGROUND
