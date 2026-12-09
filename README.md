@@ -54,6 +54,12 @@ sudo systemctl reload caddy
 
 Open your domain over HTTPS and check both the city tour and `/aegis/`. To publish updates, copy the site files again from your updated checkout. If you use a new domain, update the URLs in the sitemap, robots file, and page metadata before publishing.
 
+## Opening animation
+
+The terminal boot plays once per browser tab. Scroll, touch the screen, or press a key to skip ahead. Reduced-motion mode opens directly on the city. Edit the welcome message in [welcome.html](city/content/welcome.html) and adjust the terminal command, typing speed, loading pause, panel timing, and text timings in the `motion` section of [tour-config.js](city/tour-config.js).
+
+The welcome outline and district lettering adapt the [React Bits StrokeText](https://reactbits.dev/text-animations/stroke-text) and [DecryptedText](https://reactbits.dev/text-animations/decrypted-text) effects to the tour’s HTML. The opening and reader transitions use a local [Anime.js](https://animejs.com/) bundle.
+
 ## Tune the tour
 
 Edit [city/tour-config.js](city/tour-config.js), then refresh. Flights from one street width through the city radius use the About Me → Projects scroll distance and assisted duration. Distance is measured along the authored 3D waypoints between stops. Outside this range, district entry takes 10.5 seconds by default. Outside the shared range, Projects uses a 15-second entry and distance-based assisted flights between pages. Tune those overrides in the Projects district’s `pacing` settings. Forward scrolling speeds up the approach, and scrolling back takes manual control. Adjust `scroll.entryGlideMs` for the entry duration and `scroll.entryMaxSpeed` for the extra playback speed. Increase `scroll.glideMs` to slow the assisted flight between pages. Increase `scroll.travelDistance` to require more manual scrolling for the same flight. The config also controls reading pauses, the welcome orbit, camera framing, traffic, city layout, scene colors and fog, and reader styles. Use `routePlan.wallOverrides` to adjust an imported wall’s width, height placement, or camera position. Recorded waypoints stay in the replay JSON files.

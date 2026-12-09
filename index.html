@@ -53,23 +53,25 @@
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
     <script type="importmap">
       {"imports":{
-        "/city/tour-config.js":"/city/tour-config.js?v=html-tour-1",
-        "/city/tour-content.js":"/city/tour-content.js?v=html-tour-1",
-        "/city/engine/colors.js":"/city/engine/colors.js?v=html-tour-1",
-        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=html-tour-1",
-        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=html-tour-1",
+        "/city/tour-config.js":"/city/tour-config.js?v=boot-tour-1",
+        "/city/tour-content.js":"/city/tour-content.js?v=boot-tour-1",
+        "/city/engine/colors.js":"/city/engine/colors.js?v=boot-tour-1",
+        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=boot-tour-1",
+        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=boot-tour-1",
         "three":"/city/three.js",
-        "/city/engine/street-life.js":"/city/engine/street-life.js?v=html-tour-1",
-        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=html-tour-1",
-        "/city/tour-paths.js":"/city/tour-paths.js?v=html-tour-1",
-        "/city/page-framing.js":"/city/page-framing.js?v=html-tour-1",
-        "/city/tour-walls.js":"/city/tour-walls.js?v=html-tour-1"
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=boot-tour-1",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=boot-tour-1",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=boot-tour-1",
+        "/city/page-framing.js":"/city/page-framing.js?v=boot-tour-1",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=boot-tour-1"
       }}
     </script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@600&amp;family=IBM+Plex+Mono&amp;family=Instrument+Serif&amp;display=swap">
-    <link rel="stylesheet" href="/city/tour.css?v=html-tour-1">
+    <link rel="stylesheet" href="/city/tour.css?v=boot-tour-1">
   </head>
   <body>
+    <div id="boot" hidden aria-hidden="true"><pre><code></code><output>Loading city feed…</output></pre></div>
+    <script type="module">import '/city/tour-motion.js';</script>
     <div id="wall-pages" aria-hidden="true" inert></div>
     <canvas aria-label="Legacy City flythrough"></canvas>
     <header><strong>Gajanan</strong></header>
@@ -84,6 +86,6 @@
       <p id="reader-hint"></p>
       <button id="close" class="focus-control">Close transmission</button>
     </dialog>
-    <script type="module" src="/city/tour.js?v=html-tour-1"></script>
+    <script type="module" src="/city/tour.js?v=boot-tour-1"></script>
   </body>
 </html>
