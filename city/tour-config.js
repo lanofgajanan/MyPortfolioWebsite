@@ -126,6 +126,6 @@ export const districts = [
 ];
 
 export const motion = {
-  command: 'city.open("legacy")', typingMs: 58, loadingMs: 420, panelWaveMs: 700,
-  welcomeMs: 850, decryptMs: 350, readerCloseMs: 180,
+  command: 'city.open("legacy")', typingMs: 100, loadingMs: 1000, panelWaveMs: 700,
+  welcomeMs: 850, decryptMs: 750, readerCloseMs: 180,
 };
