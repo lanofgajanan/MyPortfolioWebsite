@@ -4,7 +4,6 @@ import * as T from '../city/three.js';
 import {bindPages,frameRoute,pageFrame,routeLens} from '../city/page-framing.js';
 import {readFileSync} from 'node:fs';
 import {tourPaths} from '../city/tour-paths.js';
-import {cards} from '../city/tour-content.js';
 import {indexCity} from '../city/engine/city-map.js';
 import {generateCity} from '../city/engine/city-generator.js';
 import {resetSeed} from '../city/engine/rng.js';
@@ -13,6 +12,26 @@ const read = file => JSON.parse(readFileSync(new URL('../city/'+file,import.meta
 const {routes:branches,signs} = read('routes/districts.json');
 const routes = {about:read('about.json'), overhead:read('routes/overhead.json'), ...branches};
 const tracks = tourPaths(routes);
+const branchOrder = name => tracks[name].segments.flatMap(s => s.action?.branch ? [s.action.branch] : []);
+assert.deepEqual(branchOrder('City'), ['About Me','Projects','Games in Progress','Writing','Records','Contact']);
+assert.ok(tracks.City.segments.every(s=>!s.action || (s.orbit && s.action.branch)));
+assert.deepEqual(tracks.Projects.segments.flatMap(s=>s.action?.card??[]),
+  ['cyberspace','evilduck','aegis','wellcheck','ab-kya']);
+// Match the reference on both an entrance and a transfer, even when the
+// Projects district has its own travel multiplier. The long exit is excluded.
+const reference=tracks.City.segments.find(s=>s.orbitTo==='Projects');
+for(const key of ['Projects-cyberspace','Projects-evilduck']){
+  const flight=tracks.Projects.segments.find(s=>s.key===key && s.from!==s.to);
+  assert.equal(flight.referencePace,true);
+  assert.ok(Math.abs(flight.length-reference.length)<1e-8);
+}
+assert.ok(!tracks.Projects.segments.at(-1).referencePace);
+for(const name of branchOrder('City')){
+  const [overlook,firstFlight]=tracks[name].segments;
+  assert.equal(overlook.orbit,name);
+  assert.equal(overlook.from,overlook.to);
+  assert.ok(firstFlight.start>0,'Reserve scroll space to return to the overlook');
+}
 resetSeed(1337);
 const map = indexCity('legacy/1337',generateCity().buildingBoxes);
 
@@ -44,7 +63,7 @@ for (const track of Object.values(tracks)) {
     }
     if (s.action?.card) {
       const key = s.action.card;
-      assert.ok(cards[key]?.title,'Missing content for '+key);
+      assert.ok(/<h[123]\b[^>]*>[^<]+/.test(readFileSync(new URL('../city/content/'+key+'.html',import.meta.url),'utf8')),'Missing content for '+key);
       assert.ok(map.walls.has(signs[key]?.wall),'Missing facade for '+key);
     }
   }
@@ -56,7 +75,7 @@ for(const aspect of [390/844,1,1105/970,16/9,32/9]){
   const frames=new Map(Object.entries(signs).map(([id,s])=>[id,pageFrame(map.walls.get(s.wall),s,aspect,fov)]));
   const fitted=Object.fromEntries(Object.entries(routes).map(([k,r])=>[k,frameRoute(r,bindings,frames)]));
   for(const {segments} of Object.values(tracks)){
-    for(const s of segments.filter(s=>s.action)){
+    for(const s of segments.filter(s=>s.action?.card)){
       const id=s.action.preview??s.action.card, frame=frames.get(id);
       const points=fitted[s.key].waypoints;
       const source=recordedPose(s.key,s.from)[0];

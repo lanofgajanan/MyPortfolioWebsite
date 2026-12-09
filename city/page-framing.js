@@ -29,7 +29,7 @@ export function bindPages(routes, tracks) {
   const pages = new Map();
   for(const {segments} of Object.values(tracks)){
     for(const s of segments){
-      if(!s.action)continue;
+      if(!s.action?.card)continue;
       const id = s.action.preview??s.action.card;
       let elapsed=0;
       const point=routes[s.key].waypoints.find(p=>{
