@@ -16,6 +16,12 @@ export const scroll = {
   travelDistance: 0.6,      // Higher = more manual scrolling for every travel leg.
   readingDistance: 1,     // Scrolling available while a page stays still.
   assist: true,
+  assistOnTouch: true,
+  touchAssistArrivalFraction: 0.32,
+  touchAssistArrivalDistance: 0.42, // Give a touch swipe more room to settle near a page.
+  touchAssistThresholdPixels: 12,
+  jumpMs: 1000,           // Camera transition when jumping to a stop.
+  jumpMaxLift: 75,        // Maximum arc height in city units.
   assistArrivalFraction: 0.18, // Finish only the last part of a flight beside a page.
   assistArrivalDistance: 0.22, // Maximum remaining distance in viewport heights.
   assistDelayMs: 320,      // Wait for a deliberate scroll gesture to settle.
@@ -29,7 +35,7 @@ export const scroll = {
 };
 
 export const welcome = {
-  drone:{speed:32, height:13, clearance:8, lookAhead:14},
+  drone:{speed:17, height:6.5, heightVariation:.65, lookAhead:10, turnRate:1.1, cornerPace:.28},
   scrollDistance: 0.65,
   orbitRadius: 425,      // City units.
   orbitHeight: 175,
@@ -101,7 +107,7 @@ export const sceneSettings = {
   layout: 'legacy', seed: 1337, near: 0.5, far: 4200,
   fogStart: 260, fogEnd: 3600, maxFrameSeconds: 0.12,
   background: 0x050b16, edges: 0x8fe9ff, windows: 0x2c7a94, accents: 0xd6faff, ground: 0x1c4a5c,
-  glitch: {speedScale:1, extrudeScale:1, sizeScale:1, densityScale:0.65, jitterScale:1},
+  glitch: {speedScale:1, extrudeScale:1, sizeScale:1, densityScale:0.26, jitterScale:1},
 };
 
 export const wallStyle = {

@@ -1,10 +1,16 @@
 // Durations and delays are milliseconds. Camera travel is configured in tour-config.js.
 export const motion = {
+  // Vector preset used by the Welcome and Projects titles.
+  techText:{
+    introMs:1000, speed:.9, fontSize:150, fontWeight:600, letterSpacing:-.05,
+    dashLength:4, dashGap:2, strokeWidth:1, hoverStrokeWidth:2.5, frameWidth:2, specks:15,
+    idle:true, idleLetterMs:420, idlePauseMs:900,
+    selection:true, labels:true, guides:true, sweep:true
+  },
   // CSS custom properties shared by the terminal, panel reveal and greeting.
   theme:{
     'welcome-animation':'1s','boot-background':'#050b10','boot-command':'#a7f4fc',
-    'boot-prompt':'#63afbc','boot-status':'#b7cbd0','boot-seam':'#10212a',
-    'stroke-color':'#98ecff','stroke-width':'1px'
+    'boot-prompt':'#63afbc','boot-status':'#b7cbd0','boot-seam':'#10212a'
   },
   command:'city.open("legacy")', typingMs:58, loadingMs:850, logIntervalMs:210, logFadeMs:140,
   bootLog:[
@@ -21,13 +27,10 @@ export const motion = {
   panels:{columns:12,rows:4,first:17,second:33,blinkOpacity:.9,
     firstMs:160,blinkAt:340,blinkMs:160,relightAt:600,relightMs:220,
     secondAt:850,secondMs:280,waveAt:1120,fadeMs:360,waveMs:1500},
-  welcomeMs:1550,strokeLength:180,wordStaggerMs:85,taglineAt:.55,taglineMs:480,
-  welcomeShuffle:{duration:3200,stagger:35,glyphs:'01/+#'},
   districtTitle:{
     duration:760, letterDelay:34, ease:'outCubic', sweepMs:880,
     districts:{
       'About Me':{color:'#9deeff',y:['.9em',0],rotateX:[-55,0]},
-      Projects:{color:'#ffad66',y:['.82em',0],rotateZ:[-12,0],scale:[.72,1]},
       'Games in Progress':{color:'#ff9ed6',clipPath:['inset(0% 100% 0% 0%)','inset(0% 0% 0% 0%)'],ease:'steps(4)'},
       Writing:{color:'#ffe5a4',x:['-.55em',0],skewX:[24,0]},
       Records:{color:'#a9e5a1',clipPath:['inset(49% 0 49% 0)','inset(0% 0 0% 0)']},
