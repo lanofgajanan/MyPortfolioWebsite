@@ -2,7 +2,7 @@ import {welcomeFlight} from './welcome-flight.js';
 import {cityRenderer} from './city-renderer.js';
 import {projectGallery} from './project-carousel.js';
 import {cityReady,bootFailed,revealWelcome,showDistrict,departDistrict} from './tour-motion.js';
-import {scroll, welcome, view, routePlan, sceneSettings, theme} from './tour-config.js';
+import {scroll, welcome, view, routePlan, sceneSettings, theme} from './config/tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
 import {resetSeed} from './engine/rng.js';

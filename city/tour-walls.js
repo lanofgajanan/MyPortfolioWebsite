@@ -1,6 +1,6 @@
-import {motion} from './animation-config.js';
+import {motion} from './config/animation-config.js';
 import {animate,createTimeline,stagger} from './vendor/anime.esm.min.js';
-import {scroll,view,wallStyle} from './tour-config.js';
+import {scroll,view,wallStyle} from './config/tour-config.js';
 import * as T from 'three';
 import {pageFrame} from './page-framing.js';
 

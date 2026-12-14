@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {scroll,routePlan,welcome,layout} from './tour-config.js';
+import {scroll,routePlan,welcome,layout} from './config/tour-config.js';
 
 function lookAt(position,target) {
   const camera=new T.PerspectiveCamera();

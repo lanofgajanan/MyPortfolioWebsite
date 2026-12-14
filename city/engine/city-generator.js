@@ -1,4 +1,4 @@
-import {layout} from '../tour-config.js';
+import {layout} from '../config/tour-config.js';
 import {drawDistrictFacade} from './district-facades.js';
 import {addOuterDistricts} from './outer-districts.js';
 import { nextRandom, randRange } from "./rng.js";

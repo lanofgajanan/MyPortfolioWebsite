@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {routePlan,welcome} from './tour-config.js';
+import {routePlan,welcome} from './config/tour-config.js';
 
 // Each edge either follows a sampled street centerline or crosses the shared
 // pavement of two streets at a junction. District links are roads in this graph.

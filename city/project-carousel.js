@@ -1,5 +1,5 @@
 import {animate,stagger} from './vendor/anime.esm.min.js';
-import {motion} from './animation-config.js';
+import {motion} from './config/animation-config.js';
 
 // Cylinder and tile geometry adapted from React Bits Circular Carousel.
 // The slide faces are rendered from the portfolio's editable HTML.

@@ -1,4 +1,4 @@
-import {sceneSettings} from '../tour-config.js';
+import {sceneSettings} from '../config/tour-config.js';
 import { createStreetLife } from './street-life.js';
 import * as THREE from "three";
 import { BG_COLOR, EDGE_COLOR, WINDOW_COLOR, ACCENT_COLOR, GROUND_COLOR, blendedColor } from "./colors.js";

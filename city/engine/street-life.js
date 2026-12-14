@@ -1,4 +1,4 @@
-import {traffic} from '../tour-config.js';
+import {traffic} from '../config/tour-config.js';
 import * as THREE from 'three';
 
 // Cars and walkers share one instanced mesh. Distances along each street keep
