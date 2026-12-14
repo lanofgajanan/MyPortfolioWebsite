@@ -1,4 +1,7 @@
-import {cityReady,bootFailed,showDistrict,departDistrict} from './tour-motion.js';
+import {welcomeFlight} from './welcome-flight.js';
+import {cityRenderer} from './city-renderer.js';
+import {projectGallery} from './project-carousel.js';
+import {cityReady,bootFailed,shuffleWelcome,showDistrict,departDistrict} from './tour-motion.js';
 import {scroll, welcome, view, routePlan, sceneSettings, theme} from './tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
@@ -8,6 +11,9 @@ import {buildScene} from './engine/scene-builder.js';
 import {createCameraReplay} from './engine/camera-replay.js';
 import {indexCity} from './engine/city-map.js';
 import {tourPaths} from './tour-paths.js';
+import {sampleFlight} from './tour-curve.js';
+import {createFlight} from './tour-flight.js';
+import {createTourTimeline} from './tour-timeline.js';
 import {installWalls} from './tour-walls.js';
 import {loadTourContent} from './tour-content.js';
 import {bindPages,frameRoute,routeLens} from './page-framing.js';
@@ -32,16 +38,17 @@ async function start(){
   $('close').textContent=copy.close;
   $('reader-hint').textContent=copy.readerHint;
   const routes={about,...bundle.routes};
-  const tracks=tourPaths(routes);
   const pacing=new Map(routePlan.districts.map(d=>[d.name,d.pacing]));
-  const closingDistrict=tracks.City.segments.at(-1);
-  const canvas=document.querySelector('canvas'), scene=new T.Scene();
+  const canvas=document.querySelector('body > canvas'), scene=new T.Scene();
   const camera=new T.PerspectiveCamera(view.fovDegrees,1,sceneSettings.near,sceneSettings.far);
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:sceneSettings.antialias});
-  const gl=renderer.getContext();
-  const maxBufferSide=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false});
+  const graphics=cityRenderer(renderer,view);
   resetSeed(sceneSettings.seed);
   const data=generateCity();
+  const tracks=tourPaths(routes,data.buildingBoxes);
+  const closingDistrict=tracks.City.segments.at(-2);
+  const aboutGate=tracks.City.segments[1];
+  const flyWelcome=welcomeFlight(data);
   const world=buildScene(scene,data,generateGlitchCubes(data.buildingBoxes));
   const map=indexCity(sceneSettings.layout+'/'+sceneSettings.seed,data.buildingBoxes);
   for(const [id,overrides] of Object.entries(routePlan.wallOverrides))Object.assign(bundle.signs[id],overrides);
@@ -67,44 +74,53 @@ async function start(){
 
   let current='City', position=0, active=null, last=performance.now(),height=innerHeight;
   const parents=[];
+  let gallery;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let lastScroll=0, direction=0, idle=0, glide=null;
-  function cancelGlide(){glide=null;clearTimeout(idle);}
-  for(const event of ['wheel','touchstart','pointerdown','keydown']){
-    window.addEventListener(event,()=>{
-      // During entry, native scroll displacement controls the flight in the render loop.
-      if(!glide?.entry)cancelGlide();
-    },{passive:true});
+  let lastScroll=0, idle=0, glide=null, gesture=null, keyboardTarget=null;
+  function cancelGlide(){
+    glide?.cancel();
+    glide=null;
+    keyboardTarget=null;
+    gesture=null;
+    clearTimeout(idle);
   }
+  window.addEventListener('pointerdown',event=>{
+    if(event.target.closest('#tour-timeline'))cancelGlide();
+  },{passive:true});
+  window.addEventListener('keydown',event=>{
+    if((event.key==='Home' || event.key==='End') && !event.target.closest('#tour-timeline'))cancelGlide();
+  });
   reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)cancelGlide();});
-  // After a short scroll through a travel leg, carry the camera to the next
-  // reading stop. Inside a page's hold, the browser keeps its native scroll.
   window.addEventListener('scroll',()=>{
-    const y=scrollY, delta=y-lastScroll;lastScroll=y;
-    if(!scroll.assist || !delta || glide || walls.dialog.open || reducedMotion.matches)return;
-    direction=Math.sign(delta);clearTimeout(idle);
+    const y=scrollY, delta=y-lastScroll;
+    lastScroll=y;
+    if(!delta || current==='City' || !scroll.assist || glide || walls.dialog.open || gallery?.dialog.open || reducedMotion.matches)return;
+    clearTimeout(idle);
+    const track=tracks[current], extent=scrollExtent(), cursor=y/extent*track.length;
+    const index=track.segments.findIndex(s=>cursor<s.start+s.length);
+    const leg=track.segments[index], direction=Math.sign(delta);
+    const page=track.segments[index+direction];
+    if(!leg || leg.from===leg.to || !page?.action?.card){gesture=null;return;}
+    const boundary=direction>0 ? page.start : page.start+page.length;
+    const gap=Math.abs(boundary-cursor);
+    if(gap>Math.min(leg.length*scroll.assistArrivalFraction,scroll.assistArrivalDistance)){
+      gesture=null;
+      return;
+    }
+    if(gesture?.leg!==leg || gesture.direction!==direction)gesture={leg,direction,pixels:0};
+    gesture.pixels+=Math.abs(delta);
+    if(gesture.pixels<scroll.assistThresholdPixels)return;
     idle=setTimeout(()=>{
-      if(walls.dialog.open)return;
-      const track=tracks[current], extent=scrollExtent(), cursor=scrollY/extent*track.length;
-      const leg=track.segments.find(s=>cursor<s.start+s.length);
-      if(!leg || leg.action || (leg.orbit && direction>0))return;
-      const next=direction>0
-        ? track.segments.find(s=>s.action && s.start>cursor)
-        : track.segments.findLast(s=>s.action && s.start<cursor);
-      const settings=leg.referencePace ? undefined : pacing.get(current);
-      const inset=settings?.arrivalInset ?? scroll.assistStopFraction;
-      const stopInset=leg.referencePace && next ? Math.min(.5, welcome.scrollDistance*scroll.assistStopFraction/next.length) : inset;
-      const stopFraction=direction>0 ? stopInset : 1-stopInset;
-      const target=next ? next.start+next.length*stopFraction : direction>0?track.length:0;
-      let duration=scroll.glideMs;
-      if(settings){
-        const remaining=Math.min(1,Math.abs(target-cursor)/leg.length);
-        duration=T.MathUtils.clamp(Math.abs(leg.to-leg.from)*remaining*settings.msPerReplaySecond,
-          settings.minGlideMs,settings.maxGlideMs);
-      }
-      glide={from:scrollY,to:target/track.length*extent,start:performance.now(),duration};
+      const inset=Math.min(scroll.readerResumeDistance,page.length/2);
+      glide=createFlight({from:scrollY,to:(boundary+direction*inset)/track.length*extent,
+        duration:scroll.assistMinimumMs,now:performance.now(),easing:scroll.glideEase});
+      gesture=null;
     },scroll.assistDelayMs);
   },{passive:true});
+  // A new manual gesture always owns the cursor, including during a page snap.
+  for(const type of ['wheel','touchstart']){
+    window.addEventListener(type,()=>{if(glide)cancelGlide();else clearTimeout(idle);},{passive:true});
+  }
   let extentPx=1;
   function scrollExtent(){return extentPx;}
   function setScroll(cursor){
@@ -117,49 +133,63 @@ async function start(){
     setScroll(cursor);
     lastScroll=scrollY;
   }
+  let sampledLeg=null, curve=null;
   function resize(){
+    sampledLeg=null;
     height=innerHeight;camera.aspect=canvas.clientWidth/height;
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(view.fovDegrees/2))/Math.min(1,camera.aspect)));
     camera.updateProjectionMatrix();
-    const width=canvas.clientWidth;
-    const ratio=Math.min(
-      Math.min(devicePixelRatio,view.pixelRatioLimit)*view.ssaaScale,
-      Math.sqrt(view.maxRenderPixels/(width*height)),
-      maxBufferSide/Math.max(width,height)
-    );
-    // The CSS-sized canvas downsamples the larger WebGL drawing buffer.
-    renderer.setDrawingBufferSize(width,height,ratio);
+    graphics.resize(canvas.clientWidth,height);
     const frames=walls.resize();
     for(const key of usedRoutes){
       fitted[key]=frameRoute(routes[key],pages,frames);
       players[key].importJSON(JSON.stringify(fitted[key]));
     }
     // Mobile browser controls can resize the viewport during a forward swipe.
-    const entry=glide?.entry ? glide : null;
+    const flight=glide;
+    const destination=keyboardTarget;
     const previousExtent=extentPx;
-    setPosition(current,entry ? scrollY/previousExtent*tracks[current].length : position);
-    if(entry){
-      entry.from*=extentPx/previousExtent;
-      entry.to*=extentPx/previousExtent;
-      entry.lastY=scrollY;
-      entry.updated=performance.now();
-      glide=entry;
+    if(flight)glide=null;
+    setPosition(current,flight ? scrollY/previousExtent*tracks[current].length : position);
+    if(flight){
+      flight.resize(extentPx/previousExtent,scrollY);
+      glide=flight;
+      keyboardTarget=destination;
     }
   }
   history.scrollRestoration='manual';resize();addEventListener('resize',resize);
   const districtTitle=$('district'),hint=$('hint'),read=$('read-page');
   let previousSegment=null, previousHint=null;
-  function leave(){
+  const timeline=createTourTimeline($('tour-timeline'),tracks.City,copy,cursor=>{
+    parents.length=0;
+    setPosition('City',cursor);
+    update();
+  });
+  function leave(reachedEnd){
+    const returnToGallery=reachedEnd && current.startsWith('project/');
     const parent=parents.pop();
     if(!parent)return;
     setPosition(parent.name,parent.position);
     update();
-    if(document.activeElement===document.body || document.activeElement===$('route'))districtTitle.focus({preventScroll:true});
+    if(returnToGallery)gallery.open();
+    else if(document.activeElement===document.body || document.activeElement===$('route'))districtTitle.focus({preventScroll:true});
   }
-  function enterDistrict(){
+  gallery=await projectGallery((id,keyboard)=>enterDistrict('project/'+id,keyboard));
+  gallery.dialog.addEventListener('close',()=>{
+    if(!gallery.dialog.open && current==='City' && active?.branch==='Projects'){
+      districtTitle.focus({preventScroll:true});
+    }
+  });
+  function enterDistrict(selection,keyboard=false){
     if(!active?.branch || walls.dialog.open)return;
+    if(active.branch==='Projects' && typeof selection!=='string'){
+      cancelGlide();
+      setScroll(position);
+      gallery.open();
+      return;
+    }
     departDistrict(districtTitle);
-    const branch=active.branch, track=tracks[branch], entry=track.segments[1];
+    const branch=typeof selection==='string'?selection:active.branch, track=tracks[branch], entry=track.segments[1];
     // Start just inside the district. Scrolling across the lead-in in reverse
     // reaches the same camera pose as the parent overlook.
     const entryStart=entry.start;
@@ -167,26 +197,112 @@ async function start(){
     setPosition(branch,entryStart);
     const first=track.segments.find(s=>s.action?.card);
     $('route').focus({preventScroll:true});
-    if(scroll.assist && !reducedMotion.matches){
-      const settings=pacing.get(branch);
+    if(reducedMotion.matches){
+      setPosition(branch,first.start+first.length/2);
+    }else if(scroll.assist || keyboard || typeof selection==='string'){
+      const settings=pacing.get(typeof selection==='string'?'Projects':branch);
       const inset=entry.referencePace ? Math.min(first.length/2,welcome.scrollDistance*scroll.assistStopFraction)
         : first.length*(settings?.arrivalInset ?? scroll.assistStopFraction);
-      glide={entry:true,from:scrollY,to:(first.start+inset)/track.length*scrollExtent(),
-        duration:Math.max(1,entry.referencePace ? scroll.glideMs : settings?.entryMs ?? scroll.entryGlideMs),
-        phase:0,lastY:scrollY,updated:performance.now()};
+      const duration=entry.referencePace ? scroll.glideMs : settings?.entryMs ?? scroll.entryGlideMs;
+      const cursor=first.start+inset;
+      if(keyboard)keyboardTarget=cursor;
+      glide=createFlight({entry:true,from:scrollY,to:cursor/track.length*scrollExtent(),
+        duration:Math.max(1,Math.min(duration,scroll.districtGlideLimitMs)),
+        now:performance.now(),easing:keyboard ? scroll.keyboardEase : scroll.entryEase});
     }
     update();
   }
   districtTitle.onclick=enterDistrict;
   read.onclick=()=>{if(active?.card)walls.open(active.card);};
-  document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter' || e.repeat || walls.dialog.open || e.target.closest('a,button,input,textarea'))return;
-    if(active?.branch){e.preventDefault();enterDistrict();}
-    else if(active?.card){e.preventDefault();walls.open(active.card);}
+  function flyTo(cursor){
+    cancelGlide();
+    if(reducedMotion.matches){
+      setPosition(current,cursor);
+      update();
+      return;
+    }
+    const duration=current==='City' ? scroll.glideMs : Math.min(scroll.glideMs,scroll.districtGlideLimitMs);
+    // Skip stationary reading space when a key explicitly requests travel.
+    const here=tracks[current].segments.find(s=>position>=s.start && position<s.start+s.length);
+    if(here && !here.welcome && here.from===here.to && (cursor<here.start || cursor>=here.start+here.length)){
+      setScroll(cursor>position ? here.start+here.length : here.start);
+      lastScroll=scrollY;
+    }
+    keyboardTarget=cursor;
+    glide=createFlight({from:scrollY,to:cursor/tracks[current].length*scrollExtent(),
+      now:performance.now(),duration:Math.max(1,duration),easing:scroll.keyboardEase});
+  }
+  function stepTour(direction){
+    const track=tracks[current];
+    const cursor=keyboardTarget??position;
+    const destination=direction>0
+      ? track.segments.find(stop=>stop.action && stop.start>cursor)
+      : track.segments.findLast(stop=>(stop.action || stop.welcome) && stop.start+stop.length<=cursor);
+    if(!destination && current==='City' && direction>0){flyTo(track.length);return true;}
+    if(destination)flyTo(destination.welcome ? 0 : destination.start+destination.length/2);
+    else if(parents.length)flyTo(direction>0?track.length:0);
+    else return false;
+    return true;
+  }
+  document.addEventListener('keydown',event=>{
+    if(event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey)return;
+    const target=event.composedPath()[0];
+    if((target.matches?.('input, textarea, select') && !(target.matches('input[type=range]') && /^[wasd]$/i.test(event.key))) || target.isContentEditable || gallery.dialog.open)return;
+    const key=event.key.toLowerCase();
+    const back=['s','backspace','browserback'].includes(key);
+    if(event.repeat && ['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','backspace','enter'].includes(key)){
+      event.preventDefault();
+      return;
+    }
+    if(walls.dialog.open){
+      if(back || key==='arrowdown'){event.preventDefault();walls.close();}
+      return;
+    }
+    if(key==='a' || key==='arrowleft' || key==='d' || key==='arrowright'){
+      if(stepTour(key==='a' || key==='arrowleft' ? -1 : 1))event.preventDefault();
+      return;
+    }
+    if(back || key==='arrowdown'){
+      if(!parents.length)return;
+      event.preventDefault();
+      if(current.startsWith('project/')){
+        const track=tracks[current];
+        const wall=track.segments.find(stop=>stop.action?.card);
+        if(position>=wall.start)flyTo(track.length);
+        else leave(true);
+      }else flyTo(0);
+      return;
+    }
+    const open=key==='w' || key==='arrowup' ||
+      (key==='enter' && !target.closest?.('a, button'));
+    if(!open)return;
+    if(active?.branch){event.preventDefault();enterDistrict(undefined,true);}
+    else if(active?.card){event.preventDefault();walls.open(active.card);}
   });
   const orbits=new Map(routePlan.districts.map((d,i)=>[d.name,{...d,angle:i===0?welcome.startingAngle:0}]));
   const up=new T.Vector3(0,1,0);
   const orbitRotation=new T.Quaternion();
+  const projects=orbits.get('Projects');
+  const galleryAltitude=data.buildingBoxes.reduce((roof,box)=>{
+    const distance=Math.hypot(box.x-projects.center[0],box.z-projects.center[2]);
+    return distance<projects.radius ? Math.max(roof,box.cy+box.h/2) : roof;
+  },projects.center[1])+projects.galleryCamera.roofClearance;
+  const galleryPose=new T.PerspectiveCamera(), galleryTarget=new T.Vector3();
+  let galleryBlend=0;
+  function frameGallery(dt){
+    const open=gallery.dialog.matches(':modal');
+    if(!open && !galleryBlend)return;
+    const direction=open?1:-1;
+    galleryBlend=reducedMotion.matches ? Number(open) :
+      T.MathUtils.clamp(galleryBlend+direction*dt*1000/projects.galleryCamera.transitionMs,0,1);
+    const blend=T.MathUtils.smoothstep(galleryBlend,0,1);
+    const [x,,z]=projects.center;
+    const {angle,radius}=projects;
+    galleryPose.position.set(x+Math.sin(angle)*radius,galleryAltitude,z+Math.cos(angle)*radius);
+    galleryPose.lookAt(galleryTarget.set(x,galleryAltitude,z));
+    camera.position.lerp(galleryPose.position,blend);
+    camera.quaternion.slerp(galleryPose.quaternion,blend);
+  }
   function applyOrbit(name,weight){
     if(!name || weight<=0)return;
     const {angle,radius}=orbits.get(name);
@@ -195,34 +311,119 @@ async function start(){
     const yaw=Math.atan2(Math.sin(angle),Math.cos(angle));
     camera.quaternion.premultiply(orbitRotation.setFromAxisAngle(up,yaw*weight));
   }
-  function update(){
-    const track=tracks[current];
-    const s=track.segments.find(s=>position<s.start+s.length) || track.segments.at(-1);
-    const fraction=T.MathUtils.clamp((position-s.start)/s.length,0,1);
+  // Measure the rendered path after the replay and orbit offsets have been applied.
+  const lastPathPosition=new T.Vector3(), displacement=new T.Vector3();
+  const heading=new T.Quaternion(), desiredHeading=new T.Quaternion();
+  const angles=new T.Euler(0,0,0,'YXZ');
+  const districtCenter=new T.Vector3(), districtView=new T.Matrix4();
+  function seekFlight(s,fraction){
     const time=T.MathUtils.lerp(s.from,s.to,s.ease ? T.MathUtils.smoothstep(fraction,0,1) : fraction);
     players[s.key].seek(time);
-    const {zoom,near}=routeLens(fitted[s.key].waypoints,time);
-    if(camera.zoom!==zoom || camera.near!==near){
-      camera.zoom=zoom;camera.near=near;camera.updateProjectionMatrix();
-    }
     const t=T.MathUtils.smoothstep(fraction,0,1);
     applyOrbit(s.orbit,1);
     applyOrbit(s.orbitFrom,1-t);
     applyOrbit(s.orbitTo,t);
+    return time;
+  }
+  let headingValid=false;
+  function faceTravel(segment,fraction,dt){
+    const newLeg=sampledLeg!==segment;
+    if(newLeg){
+      sampledLeg=segment;
+      headingValid=false;
+      heading.copy(camera.quaternion);
+    }
+    if(segment.orbitFrom && segment.orbitTo && curve?.span>=view.travelLook.longDistance){
+      // Aim from the actual flight position so the view meets the orbit
+      // even when the visitor has let the district rotate before departure.
+      districtCenter.fromArray(orbits.get(segment.orbitTo).center);
+      districtView.lookAt(camera.position,districtCenter,up);
+      const blend=T.MathUtils.smoothstep(fraction,0,view.travelLook.endpointFraction);
+      camera.quaternion.slerp(desiredHeading.setFromRotationMatrix(districtView),blend);
+    }else if(!newLeg && curve?.lookWeight>0){
+      displacement.subVectors(camera.position,lastPathPosition);
+      if(displacement.lengthSq()>1e-10){
+        const horizontal=Math.hypot(displacement.x,displacement.z);
+        if(horizontal>displacement.length()*.02)angles.y=Math.atan2(-displacement.x,-displacement.z);
+        else if(!headingValid)angles.setFromQuaternion(camera.quaternion,'YXZ');
+        const limit=T.MathUtils.degToRad(view.travelLook.maxPitchDegrees);
+        angles.x=T.MathUtils.clamp(Math.atan2(displacement.y,horizontal),-limit,limit);
+        angles.z=0;
+        desiredHeading.setFromEuler(angles);
+        headingValid=true;
+      }
+      if(headingValid){
+        heading.slerp(desiredHeading,reducedMotion.matches?1:1-Math.exp(-dt*view.travelLook.turnRate));
+        const approach=T.MathUtils.smoothstep(Math.min(fraction,1-fraction),0,view.travelLook.endpointFraction);
+        camera.quaternion.slerp(heading,approach*curve.lookWeight*view.travelLook.strength);
+      }
+    }
+    lastPathPosition.copy(camera.position);
+  }
+  const stops=new Map([['#welcome',{track:'City',leg:tracks.City.segments[0]}]]);
+  for(const gate of tracks.City.segments.filter(s=>s.action?.branch)){
+    const name=gate.action.branch;
+    const district=name.toLowerCase().replaceAll(' ','-');
+    stops.set('#district/'+district,{track:'City',leg:gate});
+    for(const id of routePlan.districts.find(d=>d.name===name).pages){
+      const track=name==='Projects' ? 'project/'+id : name;
+      const leg=tracks[track].segments.find(s=>s.action?.card===id);
+      stops.set('#'+(name==='Projects' ? 'project/'+id : district+'/'+id),{track,leg,gate});
+    }
+  }
+  let restoring=false;
+  function restoreStop(){
+    const stop=stops.get(location.hash) ?? {track:'City',leg:tracks.City.segments[0]};
+    restoring=true;
+    if(gallery.dialog.open)gallery.dialog.close();
+    if(walls.dialog.open)walls.dialog.close();
+    parents.length=0;
+    if(stop.gate)parents.push({name:'City',position:stop.gate.start+stop.gate.length/2});
+    setPosition(stop.track,stop.leg.welcome ? 0 : stop.leg.start+stop.leg.length/2);
+    update();
+    restoring=false;
+  }
+  window.addEventListener('hashchange',restoreStop);
+  function update(dt=0){
+    timeline.render(parents[0]?.position??position,current!=='City');
+    const track=tracks[current];
+    const s=track.segments.find(s=>position<s.start+s.length) || track.segments.at(-1);
+    const fraction=T.MathUtils.clamp((position-s.start)/s.length,0,1);
+    if(sampledLeg!==s){
+      curve=s.from===s.to ? null : sampleFlight(f=>{
+        seekFlight(s,f);
+        return camera.position.clone();
+      },view.travelLook);
+    }
+    const time=seekFlight(s,curve?.parameter(fraction) ?? fraction);
+    const {zoom,near}=routeLens(fitted[s.key].waypoints,time);
+    if(camera.zoom!==zoom || camera.near!==near){
+      camera.zoom=zoom;camera.near=near;camera.updateProjectionMatrix();
+    }
+    faceTravel(s,fraction,dt);
+    if(s.welcome)flyWelcome(camera,reducedMotion.matches ? 0 : dt,fraction);
     const segmentChanged=previousSegment!==s;
     active=s.action;
-    if(active?.card && glide?.entry && pacing.get(current))cancelGlide();
     const firstPage=active?.card && s===track.segments.find(segment=>segment.action?.card);
     const message=active?.branch
       ? (s===closingDistrict ? copy.finalHint : copy.enterHint)
-      : active?.card ? copy.readHint+(firstPage ? ' · '+copy.firstPageHint : '')
+      : active?.card ? copy.readHint+' · '+(current.startsWith('project/') ? copy.projectReturnHint
+        : firstPage ? copy.firstPageHint : copy.travelHint)
         : glide?.entry ? copy.entryFlightHint
           : parents.length ? copy.travelHint : copy.scrollHint;
     if(segmentChanged){
       previousSegment=s;
+      if((active || s.welcome) && !restoring && (location.hash || !s.welcome)){
+        const match=[...stops].find(([,stop])=>stop.track===current && stop.leg===s);
+        if(match && location.hash!==match[0]){
+          history.pushState(null,'',match[0]);
+        }
+      }
       const focusWasOnControl=document.activeElement===districtTitle || document.activeElement===read;
       $('welcome').hidden=!s.welcome;
+      if(s.welcome)shuffleWelcome();
       districtTitle.hidden=!active?.branch;
+      districtTitle.dataset.district=active?.branch??'';
       if(active?.branch)districtTitle.setAttribute('aria-label',copy['district-'+active.branch] ?? active.branch);
       showDistrict(districtTitle);
       read.hidden=!active?.card;
@@ -234,51 +435,39 @@ async function start(){
       previousHint=message;
     }
   }
-  function advanceEntry(now){
-    const flight=glide;
-    const input=scrollY-flight.lastY;
-    if(input<0 || (input>0 && scrollY>=flight.to)){
-      cancelGlide();
-      return;
-    }
-    if(input>0){
-      // Invert smoothstep to resume the easing curve at the user's new position.
-      const progress=T.MathUtils.clamp((scrollY-flight.from)/(flight.to-flight.from),0,1);
-      flight.phase=Math.max(flight.phase,.5-Math.sin(Math.asin(1-2*progress)/3));
-    }
-    const elapsed=Math.max(0,now-flight.updated);
-    const speed=Math.min(scroll.entryMaxSpeed,1+Math.max(0,input)/height*4);
-    flight.phase=Math.min(1,flight.phase+elapsed*speed/flight.duration);
-    flight.updated=now;
-    window.scrollTo({top:T.MathUtils.lerp(flight.from,flight.to,T.MathUtils.smoothstep(flight.phase,0,1)),behavior:'instant'});
-    flight.lastY=lastScroll=scrollY;
-    if(flight.phase===1)glide=null;
+  function advanceGlide(now){
+    const frame=glide.step(now,scrollY,height,scroll.entryMaxSpeed);
+    if(!frame){cancelGlide();return false;}
+    const direct=keyboardTarget!==null;
+    window.scrollTo({top:frame.top,behavior:'instant'});
+    lastScroll=scrollY;
+    glide.result(scrollY);
+    if(frame.done)cancelGlide();
+    return direct;
   }
-  update();
+  const sharedArrival=stops.has(location.hash);
+  if(sharedArrival)restoreStop();
+  else update();
   let firstFrame=true;
   renderer.setAnimationLoop(now=>{
-    const dt=Math.min((now-last)/1000,sceneSettings.maxFrameSeconds);last=now;
-    if(!walls.dialog.open){
-      if(glide?.entry)advanceEntry(now);
-      else if(glide){
-        const t=T.MathUtils.clamp((now-glide.start)/Math.max(1,glide.duration),0,1);
-        window.scrollTo({top:T.MathUtils.lerp(glide.from,glide.to,T.MathUtils.smoothstep(t,0,1)),behavior:'instant'});
-        lastScroll=scrollY;
-        if(t===1)glide=null;
-      }
+    const elapsed=now-last;
+    const dt=Math.min(elapsed/1000,sceneSettings.maxFrameSeconds);last=now;
+    if(!walls.dialog.open && !gallery.dialog.matches(':modal')){
+      const direct=glide && advanceGlide(now);
       if(previousSegment?.orbit && !reducedMotion.matches){
         orbits.get(previousSegment.orbit).angle+=dt*(previousSegment.welcome?welcome.orbitSpeed:routePlan.orbitSpeed);
       }
       const length=tracks[current].length;
       const target=T.MathUtils.clamp(scrollY/scrollExtent(),0,1)*length;
-      position=reducedMotion.matches ? target : T.MathUtils.lerp(position,target,1-Math.exp(-dt*scroll.followRate));
+      position=(direct || reducedMotion.matches) ? target : T.MathUtils.lerp(position,target,1-Math.exp(-dt*scroll.followRate));
       const reachedEntrance=target===0 && position<.012;
       const reachedEnd=target>=length-.001 && position>=length-.012;
-      if(parents.length && (reachedEntrance || reachedEnd))leave();
-      else update();
+      if(current==='City' && reachedEnd)setPosition('City',aboutGate.start+aboutGate.length/2);
+      if(parents.length && (reachedEntrance || reachedEnd))leave(reachedEnd);
     }
-    world.update(dt);renderer.render(scene,camera);walls.project();
-    if(firstFrame){firstFrame=false;cityReady();}
+    if(!walls.dialog.open){update(dt);frameGallery(dt);}
+    world.update(dt);graphics.draw(scene,camera);walls.project();
+    if(firstFrame){firstFrame=false;cityReady(sharedArrival);}
   });
 }
 start().catch(error=>{

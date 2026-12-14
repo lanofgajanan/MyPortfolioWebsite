@@ -55,7 +55,7 @@ class Preview(SimpleHTTPRequestHandler):
             self.send_error(404)
             return None
         parts = resource.relative_to(ROOT).parts
-        if (not parts or parts[0] not in {"city", "aegis", "robots.txt", "sitemap.xml", "404.html"}
+        if (not parts or parts[0] not in {"city", "aegis", "privacy", "terms", "policies.css", "robots.txt", "sitemap.xml", "404.html"}
                 or any(part.startswith(".") for part in parts)):
             self.send_error(404)
             return None
