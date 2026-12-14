@@ -1,5 +1,6 @@
-import {animate,createTimeline} from './vendor/anime.esm.min.js';
-import {scroll,view,wallStyle,motion} from './tour-config.js';
+import {motion} from './animation-config.js';
+import {animate,createTimeline,stagger} from './vendor/anime.esm.min.js';
+import {scroll,view,wallStyle} from './tour-config.js';
 import * as T from 'three';
 import {pageFrame} from './page-framing.js';
 
@@ -7,7 +8,9 @@ function mountPage(host, content) {
   const root=host.shadowRoot ?? host.attachShadow({mode:'open'});
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
-  stylesheet.href=new URL('./content/page.css',import.meta.url).href;
+  const href=new URL('./content/page.css',import.meta.url);
+  href.search=new URL(import.meta.url).search;
+  stylesheet.href=href.href;
   root.replaceChildren(stylesheet,content.fragment.cloneNode(true));
 }
 
@@ -19,6 +22,26 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     padding:wallStyle.margin*100+'cqmin',heading:wallStyle.titleSize*100+'cqmin',type:wallStyle.lineSize*100+'cqmin'
   };
   for(const [name,value] of Object.entries(defaults))layer.style.setProperty('--wall-'+name,value);
+  const cfg=motion.reader;
+  const panel=document.querySelector('#panel-content');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  panel.style.setProperty('--reader-perspective',cfg.perspective+'px');
+  panel.style.setProperty('--reader-tilt-time',cfg.tiltMs+'ms');
+  function resetTilt(){
+    panel.style.removeProperty('--reader-tilt-x');
+    panel.style.removeProperty('--reader-tilt-y');
+  }
+  panel.addEventListener('pointermove',event=>{
+    if(reduced.matches || event.pointerType==='touch')return;
+    const rect=panel.getBoundingClientRect();
+    if(!rect.width || !rect.height)return;
+    const x=T.MathUtils.clamp((event.clientX-rect.left)/rect.width,0,1);
+    const y=T.MathUtils.clamp((event.clientY-rect.top)/rect.height,0,1);
+    panel.style.setProperty('--reader-tilt-x',(.5-y)*2*cfg.tiltDegrees+'deg');
+    panel.style.setProperty('--reader-tilt-y',(x-.5)*2*cfg.tiltDegrees+'deg');
+  });
+  panel.addEventListener('pointerleave',resetTilt);
+  reduced.addEventListener('change',resetTilt);
   const panels = new Map(), layouts=[];
   for(const [id,stop] of Object.entries(stops)){
     const wall=map.walls.get(stop.wall);
@@ -88,13 +111,14 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
       origin={
         x:wallRect.left+wallRect.width/2-readerRect.left-readerRect.width/2,
         y:wallRect.top+wallRect.height/2-readerRect.top-readerRect.height/2,
-        scaleX:wallRect.width/readerRect.width || wallStyle.openingScale,
-        scaleY:wallRect.height/readerRect.height || wallStyle.openingScale
+        scaleX:wallRect.width/readerRect.width || cfg.openingScale,
+        scaleY:wallRect.height/readerRect.height || cfg.openingScale
       };
       flight=createTimeline().add(dialog,{x:[origin.x,0],y:[origin.y,0],
         scaleX:[origin.scaleX,1],scaleY:[origin.scaleY,1],
-        opacity:[wallStyle.openingOpacity,1],duration:view.openCardMs,ease:'outCubic'})
-        .add(document.querySelector('#panel-content'),{opacity:[.35,1],duration:view.openCardMs*.65},view.openCardMs*.35);
+        opacity:[cfg.openingOpacity,1],duration:cfg.openMs,ease:cfg.openEase})
+        .add(panel.shadowRoot.querySelectorAll('h1,h2,h3,p,li,nav'),{opacity:[0,1],y:[cfg.textY,0],
+          duration:cfg.textMs,delay:stagger(cfg.staggerMs),ease:cfg.openEase},cfg.openMs+cfg.textDelayMs);
 
     }
   }
@@ -104,15 +128,17 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
   function closeReader(direction=0){
     if(closing || !dialog.open)return;
     closing=true;
-    flight?.cancel();
+    flight?.pause();
     const finish=()=>{
       dialog.close();
       resetReader();
       if(direction)resume(direction);
     };
     if(matchMedia('(prefers-reduced-motion: reduce)').matches || !origin){finish();return;}
-    flight=animate(dialog,{...(direction ? {} : origin),opacity:0,duration:motion.readerCloseMs,
-      ease:'inQuad',onComplete:finish});
+    const liftProgress=Math.min(1,(flight?.currentTime ?? cfg.openMs)/cfg.openMs);
+    flight?.cancel();
+    flight=animate(dialog,{...origin,opacity:0,duration:Math.max(1,cfg.closeMs*liftProgress),
+      ease:cfg.closeEase,onComplete:finish});
   }
   dialog.addEventListener('wheel',event=>{
     if(event.ctrlKey)return;
@@ -144,7 +170,7 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     }
   },{passive:true});
   function resetReader(){
-    flight?.revert();
+    resetTilt();flight?.revert();
     flight=null;closing=false;origin=null;
     for(const prop of ['transform','opacity','translate','scale'])dialog.style.removeProperty(prop);
     document.querySelector('#panel-content').style.removeProperty('opacity');
@@ -170,5 +196,5 @@ export function installWalls(scene, camera, canvas, mesh, map, stops, cards, pau
     const blocker=ray.intersectObject(mesh)[0];
     if(!blocker || hit.distance<blocker.distance)open(hit.object.userData.card);
   });
-  return {dialog,open,resize,project};
+  return {dialog,open,close:closeReader,resize,project};
 }
