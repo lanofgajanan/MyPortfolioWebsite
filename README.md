@@ -2,7 +2,11 @@
 
 Explore my projects, records, and contact details on a scroll-driven tour of Legacy City, built with Three.js and the [Cyberspace city generator](https://github.com/lanofgajanan/Cyberspace).
 
-The main route orbits About Me, Projects, Games in Progress, Writing, Records, and Contact. Select the district name to take the local path, or scroll to the next district. Inside Projects the camera visits Cyberspace, Evil Duck, Aegis, WellCheck, and Ab Kya? in sequence. Scroll up past the start or down past the end of a district to return to its overlook.
+Welcome opens on an automatic drone circuit through the city streets and districts. Scroll to join the About Me overlook. Continuing beyond Contact flies back to About Me. Adjust the drone speed, street height, roof clearance, and look-ahead in `welcome.drone`.
+
+The main route orbits About Me, Projects, Games in Progress, Writing, Records, and Contact. Select the district name to take the local path, scroll to the next district, or use the left timeline to scrub and jump to landmarks. Inside Projects, choose Cyberspace, Evil Duck, Aegis, WellCheck, or Ab Kya? from the carousel. Scroll up past the start or down past the end of a district to return to its overlook.
+
+Use A/Left Arrow and D/Right Arrow to move between tour stops. W/Up Arrow enters a district or opens the current info card. S/Backspace goes back one level; Down Arrow also goes back outside the reader.
 
 Click a wall page or press Enter at a reading stop to open selectable text and links. The camera pauses while the reader is open. Scroll or swipe past an edge of the reader to resume the tour in that direction. Escape or a click outside the reader closes it at the current stop.
 
@@ -56,13 +60,17 @@ Open your domain over HTTPS and check both the city tour and `/aegis/`. To publi
 
 ## Opening animation
 
-The terminal boot plays once per browser tab. Scroll, touch the screen, or press a key to skip ahead. Reduced-motion mode opens directly on the city. Edit the welcome message in [welcome.html](city/content/welcome.html) and adjust the terminal command, typing speed, loading pause, panel timing, and text timings in the `motion` section of [tour-config.js](city/tour-config.js).
+On the first visit in a tab, press a key or tap the letter field to start the terminal. Another scroll or keypress skips the boot. Reduced-motion mode opens directly on the city. Edit the greeting in [welcome.html](city/content/welcome.html).
 
-The welcome outline and district lettering adapt the [React Bits StrokeText](https://reactbits.dev/text-animations/stroke-text) and [DecryptedText](https://reactbits.dev/text-animations/decrypted-text) effects to the tour’s HTML. The opening and reader transitions use a local [Anime.js](https://animejs.com/) bundle.
+Tune the glitch field, terminal, panel sequence, welcome lettering, district title reveals, reader tilt, text reveal, and carousel effects in [animation-config.js](city/animation-config.js). Camera and scroll pacing are in [tour-config.js](city/tour-config.js).
+
+Entering Projects opens a 3D ring with curved cards. Drag, swipe, scroll or use A/Left Arrow and D/Right Arrow to rotate the ring. Select a card to fly to its wall. Scroll forward past the page to fly back to the carousel with that project selected. Edit the artwork and labels in [cards.html](city/project-carousel/cards.html) and keep images in [the carousel images folder](city/project-carousel/images/). Each button’s `data-project` matches its route ID.
 
 ## Tune the tour
 
-Edit [city/tour-config.js](city/tour-config.js), then refresh. Flights from one street width through the city radius use the About Me → Projects scroll distance and assisted duration. Distance is measured along the authored 3D waypoints between stops. Outside this range, district entry takes 10.5 seconds by default. Outside the shared range, Projects uses a 15-second entry and distance-based assisted flights between pages. Tune those overrides in the Projects district’s `pacing` settings. Forward scrolling speeds up the approach, and scrolling back takes manual control. Adjust `scroll.entryGlideMs` for the entry duration and `scroll.entryMaxSpeed` for the extra playback speed. Increase `scroll.glideMs` to slow the assisted flight between pages. Increase `scroll.travelDistance` to require more manual scrolling for the same flight. The config also controls reading pauses, the welcome orbit, camera framing, traffic, city layout, scene colors and fog, and reader styles. Use `routePlan.wallOverrides` to adjust an imported wall’s width, height placement, or camera position. Recorded waypoints stay in the replay JSON files.
+Edit [city/tour-config.js](city/tour-config.js), then refresh. Assisted flights use Anime.js easing. Inter-district travel uses `scroll.glideMs`. District entry and travel between stops are capped by `scroll.districtGlideLimitMs` (4 seconds by default). District-to-district scrolling is manual. Inside a district, assist can finish the last short approach to an adjacent info page after scrolling settles. Tune the capture range with `scroll.assistArrivalFraction` and `scroll.assistArrivalDistance`. A fresh wheel or touch gesture interrupts automatic travel.
+
+Generated routes use the city’s roof heights to place cruise waypoints. Flights use the fitted 3D path length to distribute movement across the scroll range. Legs between one street width and the city radius share the About Me → Projects scroll distance. Long flights between districts aim at the destination’s orbit center. Other long, gentle flights turn toward the direction of travel. Short and tight flights use the authored framing. In Projects, the return route retraces the arrival path. Recorded waypoints stay in the replay JSON files. Use `routePlan.wallOverrides` to adjust an imported wall’s width, height placement, or camera position.
 
 | To change | Edit |
 | --- | --- |
@@ -74,6 +82,12 @@ Edit [city/tour-config.js](city/tour-config.js), then refresh. Flights from one 
 | District orbit centers, heights, and radii | `routePlan.districts` in [tour-config.js](city/tour-config.js) |
 | District routes and wall IDs | [districts.json](city/routes/districts.json) |
 | Order of stops, branches, and returns | `routePlan` in [tour-config.js](city/tour-config.js) |
+
+### Sharing a stop and tuning rendering
+
+Copy the address bar at a district or wall. For example, `/#district/contact` opens the Contact overlook and `/#project/cyberspace` opens the Cyberspace wall. Browser Back and Forward revisit stops. Shared links go straight to the stop once the city loads.
+
+The city renders with fixed supersampling and GPU multisampling. Tune `view.ssaaScale`, `view.msaaSamples`, `view.sharpen`, and `view.maxRenderPixels` in `city/tour-config.js`. The final pass sharpens opaque city detail while preserving transparent wall cutouts.
 
 ## Check camera changes
 

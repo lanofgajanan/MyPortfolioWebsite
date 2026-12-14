@@ -24,3 +24,20 @@
   :host(.wall-page) img { max-height: 20cqh; }
   :host(.wall-page) nav a { min-height: 0; }
 }
+
+@layer defaults {
+  :host(#panel-content) article {
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    background: var(--reader-background, #171d20);
+    border: 1px solid var(--reader-border, #6395a8);
+    border-radius: 14px;
+    box-shadow: 0 16px 48px #0009;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :host(#panel-content) article {
+      transform: perspective(var(--reader-perspective, 900px))
+        rotateX(var(--reader-tilt-x, 0deg)) rotateY(var(--reader-tilt-y, 0deg));
+      transition: transform var(--reader-tilt-time, 160ms) ease-out;
+    }
+  }
+}

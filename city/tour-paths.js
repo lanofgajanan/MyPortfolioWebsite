@@ -14,7 +14,7 @@ function travelUnits(route,segment) {
   const points=route.waypoints;
   for(let i=0;i<points.length-1;i++){
     const point=points[i], next=time+point.duration;
-    const overlap=Math.max(0,Math.min(segment.to,next)-Math.max(segment.from,time));
+    const overlap=Math.max(0,Math.min(Math.max(segment.from,segment.to),next)-Math.max(Math.min(segment.from,segment.to),time));
     if(overlap>0){
       distance+=Math.hypot(...point.position.map((v,j)=>v-points[i+1].position[j]))*overlap/point.duration;
     }
@@ -46,7 +46,8 @@ function matchReferenceFlights(segments,routes,referenceLength) {
 // Build the skyline and the district paths from the same entrance pose. The
 // recorded wall endpoints are also shared so responsive page fitting applies
 // to both incoming and outgoing flights.
-export function tourPaths(routes) {
+export function tourPaths(routes,buildingBoxes=[]) {
+  const rooftops=buildingBoxes.filter(box=>box.buildingKey);
   const tracks={}, city=[];
   const end=key=>routes[key].waypoints.slice(0,-1).reduce((t,p)=>t+p.duration,0);
   function leg(key,from,to,length,extra={}) {
@@ -70,17 +71,41 @@ export function tourPaths(routes) {
     p.y+=routePlan.approachHeight;
     return lookAt(p.toArray(),point.position);
   }
+  function cruise(from,to,target){
+    const start=new T.Vector3(...from.position), endPoint=new T.Vector3(...to.position);
+    const dx=endPoint.x-start.x,dz=endPoint.z-start.z;
+    const span=Math.hypot(dx,dz);
+    if(span<routePlan.approachDistance)return [];
+    const clearance=T.MathUtils.smoothstep(span,0,routePlan.cruiseDistance);
+    let roof=0;
+    for(const box of rooftops){
+      const x=box.x-start.x,z=box.z-start.z;
+      const along=(x*dx+z*dz)/(span*span);
+      if(along<0 || along>1)continue;
+      const lateral=Math.abs(x*dz-z*dx)/span;
+      if(lateral<=Math.hypot(box.w,box.d)/2+routePlan.corridorWidth){
+        roof=Math.max(roof,box.cy+box.h/2+routePlan.roofClearance);
+      }
+    }
+    return [.32,.7].map(fraction=>{
+      const point=start.clone().lerp(endPoint,fraction);
+      const baseline=T.MathUtils.lerp(point.y,Math.max(point.y,routePlan.cruiseHeight),clearance);
+      point.y=Math.max(baseline,roof);
+      return lookAt(point.toArray(),target.position);
+    });
+  }
   let previous;
   for(const district of routePlan.districts){
     const {name,center,radius,height,pages}=district;
     const entrance=lookAt([center[0],height,center[2]+radius],center);
     const gate='sky-'+name;
     if(previous){
-      flight(city,gate,[previous.entrance,entrance],scroll.districtDistances[name],{orbitFrom:previous.name,orbitTo:name});
+      flight(city,gate,[previous.entrance,...cruise(previous.entrance,entrance,{position:center}),entrance],scroll.districtDistances[name],{orbitFrom:previous.name,orbitTo:name});
     }else{
       routes[gate]={version:1,waypoints:[entrance,entrance]};
     }
-    hold(city,gate,{branch:name},{orbit:name,welcome:!previous});
+    if(!previous)city.push(leg(gate,end(gate),end(gate),welcome.scrollDistance,{welcome:true,orbit:name}));
+    hold(city,gate,{branch:name},{orbit:name});
     const track=[];
     let source=entrance;
     for(const [index,id] of pages.entries()){
@@ -88,7 +113,7 @@ export function tourPaths(routes) {
         const recorded=routes.about.waypoints;
         const time=routePlan.aboutTimes[id];
         const start=index ? routePlan.aboutTimes[pages[index-1]] : 0;
-        if(!index)flight(track,'enter-about',[entrance,recorded[0]],1,{orbitFrom:name});
+        if(!index)flight(track,'enter-about',[entrance,...cruise(entrance,recorded[0],recorded[0]),recorded[0]],1,{orbitFrom:name});
         track.push(leg('about',start,time,scroll.aboutDistances[index]*scroll.travelDistance));
         track.push(leg('about',time,time,scroll.readingDistance,{action:{card:id}}));
         let elapsed=0;
@@ -103,29 +128,49 @@ export function tourPaths(routes) {
       const points=[source];
       if(index)points.push(approach(source));
       const finalApproach=approach(target);
-      const midpoint=new T.Vector3(...points.at(-1).position).lerp(new T.Vector3(...finalApproach.position),.5);
-      midpoint.y=Math.max(midpoint.y,routePlan.cruiseHeight);
-      points.push(lookAt(midpoint.toArray(),target.position),finalApproach,target);
+      points.push(...cruise(points.at(-1),finalApproach,target),finalApproach,target);
       const key=name+'-'+id;
       flight(track,key,points,Math.min(scroll.maxReplayDistance,Math.max(scroll.minReplayDistance,
         Math.hypot(...source.position.map((v,i)=>v-target.position[i]))/100)),index?{}:{orbitFrom:name});
       hold(track,key,{card:id});
+      if(name==='Projects'){
+        const branch='project/'+id, selected=[];
+        const arrival=routes[(id==='cyberspace'?'projects':id)+'-arrival']?.waypoints;
+        const guides=arrival?.slice(0,-1) ?? [];
+        const approachPoints=cruise(entrance,guides[0]??finalApproach,target);
+        const path=[entrance,...approachPoints,...guides,finalApproach,target];
+        flight(selected,branch,path,scroll.districtDistances.Projects,{orbitFrom:name});
+        hold(selected,branch,{card:id});
+        flight(selected,branch+'-return',[...path].reverse(),scroll.projectReturnDistance,{orbitTo:name});
+        tracks[branch]=selected;
+      }
       source=target;
     }
-    flight(track,'exit-'+name,[source,approach(source),entrance],1,{orbitTo:name});
+    if(pages.length===1){
+      // Retrace the approach and keep the facade in sight while pulling away.
+      const entry=track[0];
+      track.push(leg(entry.key,entry.to,entry.from,scroll.travelDistance,{orbitTo:name}));
+    }else{
+      const departure=approach(source);
+      flight(track,'exit-'+name,[source,departure,...cruise(departure,entrance,entrance),entrance],1,{orbitTo:name});
+    }
     if(district.pacing){
       for(const s of track)if(s.from!==s.to)s.length*=district.pacing.travelScale;
     }
     tracks[name]=track;
     previous={entrance,name};
   }
+  const first=routePlan.districts[0];
+  const arrival=routes['sky-'+first.name].waypoints[0];
+  flight(city,'sky-return',[previous.entrance,...cruise(previous.entrance,arrival,{position:first.center}),arrival],
+    scroll.districtDistances.Contact,{orbitFrom:previous.name,orbitTo:first.name});
   tracks.City=city;
   const referenceLength=city.find(s=>s.orbitFrom && s.orbitTo==='Projects').length;
   for(const [name,segments] of Object.entries(tracks)){
     matchReferenceFlights(segments,routes,referenceLength);
     if(name!=='City'){
       const entry=segments[0];
-      segments.unshift(leg(entry.key,entry.from,entry.from,scroll.districtExitDistance,{orbit:name}));
+      segments.unshift(leg(entry.key,entry.from,entry.from,scroll.districtExitDistance,{orbit:entry.orbitFrom??name}));
     }
     let length=0;
     for(const s of segments){s.start=length;length+=s.length;}
