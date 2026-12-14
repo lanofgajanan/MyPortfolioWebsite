@@ -1,4 +1,4 @@
-import {view} from '../city/tour-config.js';
+import {view} from '../city/config/tour-config.js';
 import assert from 'node:assert/strict';
 import * as T from '../city/three.js';
 import {bindPages,frameRoute,pageFrame,routeLens} from '../city/page-framing.js';

@@ -1,7 +1,7 @@
 import {renderLetterField} from './vendor/react-bits/letter-glitch.js';
 import {animate,createTimeline,stagger} from './vendor/anime.esm.min.js';
-import {motion} from './animation-config.js';
-import {techTextColors} from './color-config.js';
+import {motion} from './config/animation-config.js';
+import {techTextColors} from './config/color-config.js';
 
 for(const [name,value] of Object.entries(motion.theme)){
   document.documentElement.style.setProperty('--'+name,value);
@@ -91,12 +91,25 @@ function revealPanels(){
       [others[i],others[j]]=[others[j],others[i]];
     }
     sequence=createTimeline({onComplete:()=>finish(true)})
-      .add(first,{opacity:[1,0],duration:p.firstMs},0)
-      .add(first,{opacity:[0,p.blinkOpacity],duration:p.blinkMs},p.blinkAt)
-      .add(first,{opacity:[p.blinkOpacity,0],duration:p.relightMs},p.relightAt)
+      .add(first,{opacity:[1,0],duration:p.firstMs},0);
+    for(let i=0;i<p.firstBlinks;i++){
+      const start=p.blinkAt+i*p.blinkSpacingMs;
+      sequence
+        .add(first,{opacity:[0,p.blinkOpacity],duration:p.blinkMs},start)
+        .add(first,{opacity:[p.blinkOpacity,0],duration:p.relightMs},start+p.blinkMs);
+    }
+    // Faster individual flashes with the same deadline for the last tile.
+    const waveMs=p.totalMs-p.waveAt-p.fadeMs-p.blinkMs-p.relightMs;
+    sequence
       .add(second,{opacity:[1,0],duration:p.secondMs},p.secondAt)
-      .add(others,{opacity:[1,0],duration:p.fadeMs,
-        delay:(_,i)=>p.waveMs*Math.sqrt(i/Math.max(1,others.length-1))},p.waveAt);
+      .add(others,{
+        opacity:[
+          {from:1,to:0,duration:p.fadeMs},
+          {to:p.waveBlinkOpacity,duration:p.blinkMs},
+          {to:0,duration:p.relightMs}
+        ],
+        delay:(_,i)=>waveMs*Math.sqrt(i/Math.max(1,others.length-1))
+      },p.waveAt);
   };
   setTimeout(reveal,motion.loadingMs);
 }

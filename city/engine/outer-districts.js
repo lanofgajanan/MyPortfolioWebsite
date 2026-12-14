@@ -1,4 +1,4 @@
-import {districts} from '../tour-config.js';
+import {districts} from '../config/tour-config.js';
 import {frameX, frameZ, setFrame} from './frame.js';
 import {addFrameLoop, addFrameSegment} from './geometry.js';
 

@@ -1,4 +1,4 @@
-import {view,wallStyle,sceneSettings} from './tour-config.js';
+import {view,wallStyle,sceneSettings} from './config/tour-config.js';
 // Fit the wall page inside a centered 12-by-7 window on a 16-by-9 viewport grid.
 export function pageFrame(wall, stop, aspect, verticalFov) {
   const [nx,,nz] = wall.normal;

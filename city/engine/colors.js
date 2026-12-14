@@ -1,4 +1,4 @@
-import {sceneSettings} from '../tour-config.js';
+import {sceneSettings} from '../config/tour-config.js';
 export const BG_COLOR = sceneSettings.background;
 export const EDGE_COLOR = sceneSettings.edges;
 export const WINDOW_COLOR = sceneSettings.windows;
