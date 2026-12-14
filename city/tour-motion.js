@@ -1,9 +1,13 @@
 import {renderLetterField} from './vendor/react-bits/letter-glitch.js';
 import {animate,createTimeline,stagger} from './vendor/anime.esm.min.js';
 import {motion} from './animation-config.js';
+import {techTextColors} from './color-config.js';
 
 for(const [name,value] of Object.entries(motion.theme)){
   document.documentElement.style.setProperty('--'+name,value);
+}
+for(const [name,color] of Object.entries(techTextColors)){
+  document.documentElement.style.setProperty('--tech-'+name,color);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const boot=document.querySelector('#boot');
@@ -20,7 +24,7 @@ function finish(reveal=false){
   boot.remove();
   document.body.classList.remove('booting');
   try { sessionStorage.setItem('city-boot','seen'); } catch {}
-  if(!document.querySelector('#welcome').hidden)shuffleWelcome();
+  if(!document.querySelector('#welcome').hidden)revealWelcome();
   showDistrict(document.querySelector('#district'));
 }
 
@@ -98,45 +102,175 @@ function revealPanels(){
 }
 export function bootFailed(){finish();}
 
-// React Bits Shuffle's clipped character strips. CSS owns the repeating
-// motion so hiding the welcome stop also stops its animations.
-export function shuffleWelcome(){
+const glyphMetrics=document.createElement('canvas').getContext('2d');
+const tech=motion.techText;
+
+function frameGlyph(frame,svg,glyph,char){
+  const font=getComputedStyle(glyph);
+  glyphMetrics.font=`${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+  glyphMetrics.textAlign='center';
+  const metrics=glyphMetrics.measureText(char);
+  const width=metrics.actualBoundingBoxLeft+metrics.actualBoundingBoxRight;
+  const height=metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent;
+  const baseline=glyph.y.baseVal.getItem(0).value;
+  Object.assign(frame.style,{
+    left:(svg.clientWidth/2-metrics.actualBoundingBoxLeft)+'px',
+    top:(baseline-metrics.actualBoundingBoxAscent)+'px',
+    width:width+'px',height:height+'px'
+  });
+  frame.dataset.metrics=`${char}  ${Math.round(width)} × ${Math.round(height)}`;
+  if(tech.specks){
+    // Scatter small marks just outside the measurement frame.
+    const marks=Array.from({length:tech.specks},(_,i)=>{
+      const along=((i*17)%29)/29;
+      const offset=4+(i*7)%16;
+      const [x,y]=[[width*along,-offset],[width+offset,height*along],
+        [width*along,height+offset],[-offset,height*along]][i%4];
+      return `${x}px ${y}px currentColor`;
+    });
+    frame.style.setProperty('--tech-specks',marks.join(','));
+  }
+}
+
+// React Bits Tech Text's per-letter dashed outlines and measurement frame.
+function mountTechText(title,label){
+  const words=label.trim().split(/(\s+)/u);
+  const count=Array.from(label.replace(/\s/g,'')).length;
+  const properties={
+    '--tech-max-size':tech.fontSize+'px',
+    '--tech-weight':tech.fontWeight,
+    '--tech-tracking':tech.letterSpacing+'em',
+    '--tech-dash':tech.dashLength+'px',
+    '--tech-gap':tech.dashGap+'px',
+    '--tech-stroke':tech.strokeWidth+'px',
+    '--tech-hover-width':tech.hoverStrokeWidth+'px',
+    '--tech-frame-width':tech.frameWidth+'px',
+    '--tech-cycle':1/tech.speed+'s'
+  };
+  for(const [property,value] of Object.entries(properties))title.style.setProperty(property,value);
+  title.toggleAttribute('data-tech-guides',tech.guides);
+  const letters=[];
+  let index=0, active=null, pointer=null, timer, visible=false, cursor=0;
+  function highlight(cell){
+    active?.classList.remove('tech-active');
+    active=cell;
+    if(!cell)return;
+    frameGlyph(cell.querySelector('.tech-frame'),cell.querySelector('svg'),cell.querySelector('text'),cell.firstChild.data);
+    cell.classList.add('tech-active');
+  }
+  function cycle(){
+    if(cursor===letters.length){
+      cursor=0;
+      highlight(null);
+      timer=setTimeout(cycle,tech.idlePauseMs);
+    }else{
+      highlight(letters[cursor++]);
+      timer=setTimeout(cycle,tech.idleLetterMs);
+    }
+  }
+  function resume(delay=tech.idlePauseMs){
+    clearTimeout(timer);
+    if(visible && !document.hidden && !pointer && tech.idle && !reduced.matches){
+      timer=setTimeout(cycle,delay);
+    }
+  }
+  title.replaceChildren(...words.map(word=>{
+    if(!word.trim())return document.createTextNode(word);
+    const group=document.createElement('span');
+    group.className='tech-word';
+    group.setAttribute('aria-hidden','true');
+    for(const char of word){
+      const cell=document.createElement('span');
+      cell.className='tech-glyph';
+      cell.textContent=char;
+      cell.draggable=false;
+      cell.style.setProperty('--tech-intro-delay',index++*tech.introMs/Math.max(1,count-1)+'ms');
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const glyph=document.createElementNS(svg.namespaceURI,'text');
+      glyph.setAttribute('x','50%');
+      glyph.setAttribute('y','.82em');
+      glyph.setAttribute('text-anchor','middle');
+      glyph.textContent=char;
+      const outline=glyph.cloneNode(true);
+      outline.classList.add('tech-outline');
+      svg.append(glyph,outline);
+      const frame=document.createElement('span');
+      frame.className='tech-frame';
+      frame.toggleAttribute('data-selection',tech.selection);
+      frame.toggleAttribute('data-label',tech.labels);
+      frame.toggleAttribute('data-sweep',tech.sweep);
+      if(tech.specks){
+        const specks=document.createElement('span');
+        specks.className='tech-specks';
+        frame.append(specks);
+      }
+      cell.append(svg,frame);
+      cell.addEventListener('pointerenter',event=>{
+        if(event.pointerType==='touch')return;
+        clearTimeout(timer);
+        pointer=cell;
+        highlight(cell);
+      });
+      cell.addEventListener('pointerleave',()=>{
+        if(pointer!==cell)return;
+        pointer=null;
+        highlight(null);
+        resume();
+      });
+      letters.push(cell);
+      group.append(cell);
+    }
+    return group;
+  }));
+  function reset(){
+    pointer=null;
+    cursor=0;
+    highlight(null);
+    resume(tech.introMs);
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    reset();
+  });
+  observer.observe(title);
+  document.addEventListener('visibilitychange',reset);
+  reduced.addEventListener('change',reset);
+  return ()=>{
+    observer.disconnect();
+    document.removeEventListener('visibilitychange',reset);
+    reduced.removeEventListener('change',reset);
+    clearTimeout(timer);
+  };
+}
+
+for(const title of document.querySelectorAll('#welcome,#district')){
+  title.addEventListener('dragstart',event=>event.preventDefault());
+}
+
+export function revealWelcome(){
   const heading=document.querySelector('#greeting');
   if(!heading || !finished || heading.dataset.label)return;
   const label=heading.textContent;
   heading.dataset.label=label;
   heading.setAttribute('aria-label',label);
-  const cfg=motion.welcomeShuffle;
-  let index=0;
-  heading.replaceChildren(...label.trim().split(/\s+/u).map(word=>{
-    const group=document.createElement('span');
-    group.className='shuffle-word';
-    group.setAttribute('aria-hidden','true');
-    for(const char of word){
-      const cell=document.createElement('span'),strip=document.createElement('span');
-      cell.className='shuffle-cell';
-      cell.textContent=char;
-      strip.className='shuffle-strip';
-      strip.style.setProperty('--shuffle-delay',(index*cfg.stagger)+'ms');
-      strip.style.setProperty('--shuffle-duration',cfg.duration+'ms');
-      for(const glyph of [char,cfg.glyphs[index%cfg.glyphs.length],char]){
-        const frame=document.createElement('i');frame.textContent=glyph;strip.append(frame);
-      }
-      cell.append(strip);group.append(cell);
-      index++;
-    }
-    return group;
-  }));
+  mountTechText(heading,label);
 }
 
-let titleReveal;
+let titleReveal,stopDistrictTech;
 // React Bits Split Text treatment with masked words and staggered Anime.js glyphs.
 export function showDistrict(button){
+  stopDistrictTech?.();
+  stopDistrictTech=null;
   titleReveal?.revert();
   if(button.hidden || !button.getAttribute('aria-label'))return;
   const label=button.getAttribute('aria-label');
   button.textContent=label;
-  if(!finished || reduced.matches)return;
+  if(!finished)return;
+  if(button.dataset.district==='Projects'){
+    stopDistrictTech=mountTechText(button,label);
+    return;
+  }
+  if(reduced.matches)return;
   const cfg=motion.districtTitle;
   const {color,...effect}=cfg.districts[button.dataset.district] ?? cfg.districts['About Me'];
   button.style.setProperty('--district-light',color);

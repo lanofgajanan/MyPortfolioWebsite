@@ -2,7 +2,7 @@
 
 Explore my projects, records, and contact details on a scroll-driven tour of Legacy City, built with Three.js and the [Cyberspace city generator](https://github.com/lanofgajanan/Cyberspace).
 
-Welcome opens on an automatic drone circuit through the city streets and districts. Scroll to join the About Me overlook. Continuing beyond Contact flies back to About Me. Adjust the drone speed, street height, roof clearance, and look-ahead in `welcome.drone`.
+Welcome opens on an automatic drone circuit through the city streets and districts. Scroll to join the About Me overlook. Continuing beyond Contact flies back to About Me. Adjust the drone speed, street height, height variation, turn rate, and look-ahead in `welcome.drone`.
 
 The main route orbits About Me, Projects, Games in Progress, Writing, Records, and Contact. Select the district name to take the local path, scroll to the next district, or use the left timeline to scrub and jump to landmarks. Inside Projects, choose Cyberspace, Evil Duck, Aegis, WellCheck, or Ab Kya? from the carousel. Scroll up past the start or down past the end of a district to return to its overlook.
 

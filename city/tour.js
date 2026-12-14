@@ -1,7 +1,7 @@
 import {welcomeFlight} from './welcome-flight.js';
 import {cityRenderer} from './city-renderer.js';
 import {projectGallery} from './project-carousel.js';
-import {cityReady,bootFailed,shuffleWelcome,showDistrict,departDistrict} from './tour-motion.js';
+import {cityReady,bootFailed,revealWelcome,showDistrict,departDistrict} from './tour-motion.js';
 import {scroll, welcome, view, routePlan, sceneSettings, theme} from './tour-config.js';
 import * as T from 'three';
 import {generateCity} from './engine/city-generator.js';
@@ -76,6 +76,9 @@ async function start(){
   const parents=[];
   let gallery;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const touchInput=matchMedia('(pointer: coarse)');
+  const assistEnabled=()=>scroll.assist || (touchInput.matches && scroll.assistOnTouch);
+  let jump=null;
   let lastScroll=0, idle=0, glide=null, gesture=null, keyboardTarget=null;
   function cancelGlide(){
     glide?.cancel();
@@ -94,7 +97,7 @@ async function start(){
   window.addEventListener('scroll',()=>{
     const y=scrollY, delta=y-lastScroll;
     lastScroll=y;
-    if(!delta || current==='City' || !scroll.assist || glide || walls.dialog.open || gallery?.dialog.open || reducedMotion.matches)return;
+    if(!delta || current==='City' || !assistEnabled() || jump || glide || walls.dialog.open || gallery?.dialog.open || reducedMotion.matches)return;
     clearTimeout(idle);
     const track=tracks[current], extent=scrollExtent(), cursor=y/extent*track.length;
     const index=track.segments.findIndex(s=>cursor<s.start+s.length);
@@ -103,13 +106,16 @@ async function start(){
     if(!leg || leg.from===leg.to || !page?.action?.card){gesture=null;return;}
     const boundary=direction>0 ? page.start : page.start+page.length;
     const gap=Math.abs(boundary-cursor);
-    if(gap>Math.min(leg.length*scroll.assistArrivalFraction,scroll.assistArrivalDistance)){
+    const touchAssist=touchInput.matches && scroll.assistOnTouch;
+    const arrivalFraction=touchAssist ? scroll.touchAssistArrivalFraction : scroll.assistArrivalFraction;
+    const arrivalDistance=touchAssist ? scroll.touchAssistArrivalDistance : scroll.assistArrivalDistance;
+    if(gap>Math.min(leg.length*arrivalFraction,arrivalDistance)){
       gesture=null;
       return;
     }
     if(gesture?.leg!==leg || gesture.direction!==direction)gesture={leg,direction,pixels:0};
     gesture.pixels+=Math.abs(delta);
-    if(gesture.pixels<scroll.assistThresholdPixels)return;
+    if(gesture.pixels<(touchAssist ? scroll.touchAssistThresholdPixels : scroll.assistThresholdPixels))return;
     idle=setTimeout(()=>{
       const inset=Math.min(scroll.readerResumeDistance,page.length/2);
       glide=createFlight({from:scrollY,to:(boundary+direction*inset)/track.length*extent,
@@ -162,13 +168,16 @@ async function start(){
   let previousSegment=null, previousHint=null;
   const timeline=createTourTimeline($('tour-timeline'),tracks.City,copy,cursor=>{
     parents.length=0;
-    setPosition('City',cursor);
-    update();
+    jumpTo('City',cursor===tracks.City.length ? aboutGate.start+aboutGate.length/2 : cursor);
   });
-  function leave(reachedEnd){
+  function leave(reachedEnd,quickJump=false){
     const returnToGallery=reachedEnd && current.startsWith('project/');
     const parent=parents.pop();
     if(!parent)return;
+    if(quickJump){
+      jumpTo(parent.name,parent.position,true,returnToGallery ? ()=>gallery.open() : undefined);
+      return;
+    }
     setPosition(parent.name,parent.position);
     update();
     if(returnToGallery)gallery.open();
@@ -199,7 +208,7 @@ async function start(){
     $('route').focus({preventScroll:true});
     if(reducedMotion.matches){
       setPosition(branch,first.start+first.length/2);
-    }else if(scroll.assist || keyboard || typeof selection==='string'){
+    }else if(assistEnabled() || keyboard || typeof selection==='string'){
       const settings=pacing.get(typeof selection==='string'?'Projects':branch);
       const inset=entry.referencePace ? Math.min(first.length/2,welcome.scrollDistance*scroll.assistStopFraction)
         : first.length*(settings?.arrivalInset ?? scroll.assistStopFraction);
@@ -249,6 +258,10 @@ async function start(){
     const target=event.composedPath()[0];
     if((target.matches?.('input, textarea, select') && !(target.matches('input[type=range]') && /^[wasd]$/i.test(event.key))) || target.isContentEditable || gallery.dialog.open)return;
     const key=event.key.toLowerCase();
+    if(jump && ['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown','backspace','browserback'].includes(key)){
+      event.preventDefault();
+      return;
+    }
     const back=['s','backspace','browserback'].includes(key);
     if(event.repeat && ['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','backspace','enter'].includes(key)){
       event.preventDefault();
@@ -269,7 +282,7 @@ async function start(){
         const track=tracks[current];
         const wall=track.segments.find(stop=>stop.action?.card);
         if(position>=wall.start)flyTo(track.length);
-        else leave(true);
+        else leave(true,true);
       }else flyTo(0);
       return;
     }
@@ -371,20 +384,41 @@ async function start(){
       stops.set('#'+(name==='Projects' ? 'project/'+id : district+'/'+id),{track,leg,gate});
     }
   }
-  let restoring=false;
-  function restoreStop(){
+  function jumpTo(track,cursor,recordHistory=true,afterArrival){
+    const animate=!reducedMotion.matches && scroll.jumpMs>0;
+    jump=animate ? {
+      position:camera.position.clone(), quaternion:camera.quaternion.clone(),
+      zoom:camera.zoom, near:camera.near, start:performance.now(), recordHistory, afterArrival
+    } : null;
+    setPosition(track,cursor);
+    if(!jump){
+      update(0,recordHistory);
+      afterArrival?.();
+      return;
+    }
+    previousSegment=null;
+    $('welcome').hidden=true;
+    const restoreFocus=[districtTitle,read].includes(document.activeElement);
+    districtTitle.hidden=true;
+    read.hidden=true;
+    hint.textContent=previousHint=copy.travelHint;
+    if(restoreFocus)$('route').focus({preventScroll:true});
+  }
+  function restoreStop(animate){
     const stop=stops.get(location.hash) ?? {track:'City',leg:tracks.City.segments[0]};
-    restoring=true;
     if(gallery.dialog.open)gallery.dialog.close();
     if(walls.dialog.open)walls.dialog.close();
     parents.length=0;
     if(stop.gate)parents.push({name:'City',position:stop.gate.start+stop.gate.length/2});
-    setPosition(stop.track,stop.leg.welcome ? 0 : stop.leg.start+stop.leg.length/2);
-    update();
-    restoring=false;
+    const cursor=stop.leg.welcome ? 0 : stop.leg.start+stop.leg.length/2;
+    if(animate)jumpTo(stop.track,cursor,false);
+    else{
+      setPosition(stop.track,cursor);
+      update(0,false);
+    }
   }
-  window.addEventListener('hashchange',restoreStop);
-  function update(dt=0){
+  window.addEventListener('hashchange',()=>restoreStop(true));
+  function update(dt=0,recordHistory=true){
     timeline.render(parents[0]?.position??position,current!=='City');
     const track=tracks[current];
     const s=track.segments.find(s=>position<s.start+s.length) || track.segments.at(-1);
@@ -402,6 +436,7 @@ async function start(){
     }
     faceTravel(s,fraction,dt);
     if(s.welcome)flyWelcome(camera,reducedMotion.matches ? 0 : dt,fraction);
+    if(jump)return;
     const segmentChanged=previousSegment!==s;
     active=s.action;
     const firstPage=active?.card && s===track.segments.find(segment=>segment.action?.card);
@@ -413,7 +448,7 @@ async function start(){
           : parents.length ? copy.travelHint : copy.scrollHint;
     if(segmentChanged){
       previousSegment=s;
-      if((active || s.welcome) && !restoring && (location.hash || !s.welcome)){
+      if((active || s.welcome) && recordHistory && (location.hash || !s.welcome)){
         const match=[...stops].find(([,stop])=>stop.track===current && stop.leg===s);
         if(match && location.hash!==match[0]){
           history.pushState(null,'',match[0]);
@@ -421,7 +456,7 @@ async function start(){
       }
       const focusWasOnControl=document.activeElement===districtTitle || document.activeElement===read;
       $('welcome').hidden=!s.welcome;
-      if(s.welcome)shuffleWelcome();
+      if(s.welcome)revealWelcome();
       districtTitle.hidden=!active?.branch;
       districtTitle.dataset.district=active?.branch??'';
       if(active?.branch)districtTitle.setAttribute('aria-label',copy['district-'+active.branch] ?? active.branch);
@@ -452,7 +487,7 @@ async function start(){
   renderer.setAnimationLoop(now=>{
     const elapsed=now-last;
     const dt=Math.min(elapsed/1000,sceneSettings.maxFrameSeconds);last=now;
-    if(!walls.dialog.open && !gallery.dialog.matches(':modal')){
+    if(!jump && !walls.dialog.open && !gallery.dialog.matches(':modal')){
       const direct=glide && advanceGlide(now);
       if(previousSegment?.orbit && !reducedMotion.matches){
         orbits.get(previousSegment.orbit).angle+=dt*(previousSegment.welcome?welcome.orbitSpeed:routePlan.orbitSpeed);
@@ -465,7 +500,24 @@ async function start(){
       if(current==='City' && reachedEnd)setPosition('City',aboutGate.start+aboutGate.length/2);
       if(parents.length && (reachedEntrance || reachedEnd))leave(reachedEnd);
     }
-    if(!walls.dialog.open){update(dt);frameGallery(dt);}
+    if(!walls.dialog.open){
+      const flight=jump;
+      const blend=flight && !reducedMotion.matches ?
+        T.MathUtils.smoothstep(now-flight.start,0,scroll.jumpMs) : 1;
+      if(blend===1)jump=null;
+      update(dt,flight?.recordHistory ?? true);
+      frameGallery(dt);
+      if(flight && blend<1){
+        const span=Math.hypot(camera.position.x-flight.position.x,camera.position.z-flight.position.z);
+        camera.position.lerp(flight.position,1-blend);
+        camera.position.y+=Math.min(scroll.jumpMaxLift,span*.12)*4*blend*(1-blend);
+        camera.quaternion.slerp(flight.quaternion,1-blend);
+        camera.zoom=T.MathUtils.lerp(flight.zoom,camera.zoom,blend);
+        camera.near=T.MathUtils.lerp(flight.near,camera.near,blend);
+        camera.updateProjectionMatrix();
+      }
+      if(blend===1)flight?.afterArrival?.();
+    }
     world.update(dt);graphics.draw(scene,camera);walls.project();
     if(firstFrame){firstFrame=false;cityReady(sharedArrival);}
   });
