@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyberspace · Gajanan Lohar</title><meta name="description" content="The first layout made each district easy to find, but a flight across the city felt repetitive. Square blocks gave every neighborhood the same outline. I wanted a visitor to recognize a street by the way the roads, slopes and buildings met.">
+<link rel="canonical" href="https://lanofgajanan.pp.ua/city/metro/projects/cyberspace/"><meta property="og:url" content="https://lanofgajanan.pp.ua/city/metro/projects/cyberspace/"><meta property="og:type" content="article">
+<meta property="og:title" content="Cyberspace · A city you can fly through"><meta property="og:description" content="The first layout made each district easy to find, but a flight across the city felt repetitive. Square blocks gave every neighborhood the same outline. I wanted a visitor to recognize a street by the way the roads, slopes and buildings met.">
+<meta property="og:image" content="https://lanofgajanan.pp.ua/city/metro/projects/cyberspace/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../metro.css"><link rel="stylesheet" href="../article.css">
+</head><body>
+<article>
+<a class="return" href="/#district/projects">← Return to Megacity</a>
+<h1>Cyberspace</h1><p class="subtitle">Three.js · GLSL · Procedural geometry</p>
+<h2>A city you can fly through</h2><p>The first layout made each district easy to find, but a flight across the city felt repetitive. Square blocks gave every neighborhood the same outline. I wanted a visitor to recognize a street by the way the roads, slopes and buildings met.</p>
+<img src="../../skyline.jpg" alt="Three towers face one another across the garden of Megacity">
+<h2>My part</h2><p>The street graph follows a basin with two rivers and a ridge. Plots turn toward their frontages. A second level of shops grows along selected slopes, and a train timetable drives articulated cars between five stations. The camera can follow the same tracked container across a change of transport.</p>
+<h2>Design decisions</h2><p>Generating every frontage at startup delayed the first view. The renderer uploads the skyline first and schedules the next street batches by distance and direction of travel. A background worker can prepare a cold layout. GPU upload and scene assembly still cost time, especially on phones.</p>
+
+<h2>Current state</h2><p>The portfolio runs the city locally in the browser. Open Rides to follow the north tower lift or watch the freight handoff. The separate city editor includes recording and playback.</p><nav>
+    <a href="https://lanofgajanan.github.io/Cyberspace/">Live demo</a>
+    <a href="https://github.com/lanofgajanan/Cyberspace">Source code</a>
+  </nav>
+<a class="action" href="/#project/cyberspace">Open in the city</a>
+</article></body></html>

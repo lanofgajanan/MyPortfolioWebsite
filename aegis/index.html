@@ -443,7 +443,7 @@
     <p class="tagline" id="tagline" data-copy="tagline">Your data. Your server. Your rules.</p>
     <div class="status-tag" id="statusTag">
       <span class="dot"></span>
-      <span data-copy="status-badge">STATUS: IN_DEVELOPMENT</span>
+      <span data-copy="status-badge">CONCEPT</span>
     </div>
   </section>
 
@@ -488,8 +488,8 @@
       <div class="term-prompt"><span data-copy="terminal-prompt">root@aegis:~$</span> <span class="cmd" data-copy="terminal-command">status</span></div>
       <br>
       <div class="term-line"><span data-copy="hardware-label">&gt; hardware ......... </span> <span class="val" data-copy="hardware-value">undecided</span></div>
-      <div class="term-line"><span data-copy="software-label">&gt; software ......... </span> <span class="val" data-copy="software-value">in_progress</span></div>
-      <div class="term-line"><span data-copy="stage-label">&gt; stage ............ </span> <span class="val" data-copy="stage-value">concept &rarr; dev</span></div>
+      <div class="term-line"><span data-copy="software-label">&gt; software ......... </span> <span class="val" data-copy="software-value">planned</span></div>
+      <div class="term-line"><span data-copy="stage-label">&gt; stage ............ </span> <span class="val" data-copy="stage-value">concept</span></div>
       <div class="term-meta"><span data-copy="terminal-note">last updated: manually, by a human, occasionally</span><span class="cursor"></span></div>
     </div>
   </section>
@@ -503,7 +503,7 @@
     <div class="label" data-copy="follow-label">Follow along</div>
     <h2 data-copy="follow-title">Aegis isn't ready to ship. But you can watch it get there.</h2>
     <div class="follow-links">
-      <a href="https://github.com/lanofgajanan" target="_blank" rel="noopener noreferrer" id="link-github" data-copy="github-link">Development log on GitHub →</a>
+      <a href="https://github.com/lanofgajanan/AegisOS" target="_blank" rel="noopener noreferrer" id="link-github" data-copy="github-link">Development log on GitHub →</a>
       <a href="mailto:lanofgajanan@gmail.com" data-copy="contact-link">Get in touch →</a>
     </div>
   </section>
@@ -522,7 +522,7 @@ import {applyPageLabels} from '/city/tour-content.js';
 window.pageCopyReady = applyPageLabels('aegis-site').catch(console.error);
 </script>
 <script type="module">
-import { animate, stagger, onScroll, createTimeline, utils } from 'https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.esm.min.js';
+import { animate, stagger, onScroll, createTimeline, utils } from '/city/vendor/anime.esm.min.js';
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

@@ -6,12 +6,15 @@
 <meta name="robots" content="noindex">
 <title>404 — Not Found | lanofgajanan.pp.ua</title>
 <style>
-  body { min-height: 100svh; margin: 0; display: grid; place-content: center; background: #050b16; color: #e3f9ff; font-family: system-ui, sans-serif; }
-  a { color: #8fe9ff; }
+  body { min-height: 100svh; margin: 0; display: grid; place-content: center; background:linear-gradient(90deg,#020811e8, #02081188 65%, transparent),#050b16 url('/city/metro/boundary.jpg') center / cover; color: #e3f9ff; font-family: system-ui, sans-serif; }
+  main { width: min(85vw, 78rem); }
+  h1 { margin: .3em 0; font-size: clamp(3rem, 8vw, 7rem); line-height: 1; letter-spacing: -.05em; }
+  p { font: 1rem monospace; color: #ffac66; }
+  a { display:inline-block; margin: 1em 2em 0 0; color: #97f2e0; text-underline-offset:.3em; }
 </style>
 </head>
 <body>
-  <main><h1 data-copy="page-not-found">Page not found</h1><a href="/" data-copy="return-to-the-city">Return to the city</a></main>
+  <main><p>404 / Beyond the Blackwall</p><h1 data-copy="page-not-found">Page not found</h1><a href="/" data-copy="return-to-the-city">Return to the city</a><a href="/city/metro/projects/">View projects</a></main>
 <script type="module">
 import {applyPageLabels} from '/city/tour-content.js';
 window.pageCopyReady = applyPageLabels('not-found').catch(console.error);

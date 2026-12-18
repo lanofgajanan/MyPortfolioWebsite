@@ -1,0 +1,48 @@
+body {
+  height: auto;
+  overflow: auto;
+  background: linear-gradient(155deg, #102530, transparent 70vh), #03070a;
+}
+article {
+  margin: auto;
+  width: min(92%, 46rem);
+  padding: 6vh 2vw 10vh;
+}
+article h1 {
+  font-size: clamp(2.3rem, 9vw, 6.1rem);
+  margin: 8vh 0 0;
+  line-height: 1.1;
+}
+article h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: 1.8em 0 0.3em;
+}
+article p {
+  font-size: clamp(1.05rem, 2.1vw, 1.28rem);
+  line-height: 1.62;
+  color: #d1e5ea;
+  margin: 0.45rem 0 1rem;
+}
+article .subtitle {
+  color: var(--copper);
+  margin: 1em 0 3em;
+}
+article img {
+  width: 100%;
+  border-radius: 6px;
+}
+article nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 1.2rem 0 2.2rem;
+}
+article a {
+  color: var(--mint);
+}
+article .bench {
+  margin-top: 2em;
+}
+article .bench canvas {
+  height: clamp(240px, 42vh, 480px);
+}

@@ -1,0 +1,223 @@
+body:is([data-mode="wall"], [data-mode="exhibition"]) #navigator {
+  display: none;
+}
+body:is([data-mode="wall"], [data-mode="exhibition"]) #shade {
+  opacity: 1;
+  background: linear-gradient(#01080cdf, transparent 14%, transparent 82%, #03070aee);
+}
+body[data-mode="exhibition"] #city {
+  cursor: pointer;
+}
+#wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  color: var(--paper);
+  background: #06141e;
+  padding: clamp(14px, 2.3vh, 44px) clamp(19px, 2.35vw, 72px);
+  font: 400 clamp(16px, min(2.3vh, 1.65vw), 30px)/1.46 var(--sign-font);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ink, var(--mint)) #0e2833;
+  scrollbar-width: thin;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#wall h2 {
+  color: var(--paper);
+  font:
+    600 clamp(30px, min(3.6vw, 5.4vh), 74px)/1.05 system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin: 0.2em 0;
+}
+#wall h3 {
+  margin: 0.9em 0 0.25em;
+}
+#wall p {
+  margin: 0.64em 0;
+  max-width: 68ch;
+}
+#wall .subtitle {
+  color: var(--ink);
+  margin: 0.5em 0 0.9em;
+}
+#wall a,
+#wall summary {
+  color: var(--ink, var(--mint));
+  text-underline-offset: 0.24em;
+}
+#wall a:hover {
+  color: white;
+}
+#wall nav {
+  display: flex;
+  gap: 0.5em 1.25em;
+  flex-wrap: wrap;
+  margin: 0.9em 0;
+}
+#wall a[href*="/projects/"] {
+  font-weight: 600;
+}
+#wall img {
+  width: 34%;
+  float: right;
+  margin: 0 0 1em 1em;
+}
+#wall summary {
+  cursor: pointer;
+}
+#wall details {
+  margin: 1em 0;
+}
+#wall ol {
+  padding-left: 1.3em;
+}
+#wall li {
+  margin: 0.55em 0;
+}
+#wall .repos {
+  list-style: none;
+  padding: 0;
+}
+#wall .repos li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1em;
+  justify-content: space-between;
+}
+#wall small {
+  color: var(--muted);
+}
+#exhibit-nav {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(2.8dvh, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 1vw, 18px);
+  width: max-content;
+  max-width: 98vw;
+  text-shadow: 0 1px 6px black;
+}
+#exhibit-nav button {
+  font-size: clamp(14px, 1.25vw, 22px);
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 5px;
+  color: var(--paper);
+  background: #05141cdc;
+}
+#exhibit-nav button:hover {
+  color: var(--mint);
+  background: #153442;
+}
+#exhibit-nav #destination {
+  font-weight: 600;
+  color: #011d1d;
+  background: var(--mint);
+  padding-inline: 1.4em;
+}
+#exhibit-nav :is(#prior, #advance) {
+  font-size: 22px;
+  line-height: 1;
+}
+#exhibit-nav:has(#skip:not([hidden])) > button:not(#skip) {
+  display: none;
+}
+.flat #wall {
+  inset: 14% 6% 16%;
+  width: auto;
+  height: auto;
+  max-width: 900px;
+  margin: auto;
+  --ink: var(--mint);
+}
+@media (max-width: 680px) {
+  #exhibit-nav {
+    gap: 3px;
+  }
+  #exhibit-nav button,
+  #exhibit-nav #destination {
+    padding-inline: 9px;
+  }
+  #wall {
+    font-size: 17px;
+    padding: 14px;
+  }
+  #wall h2 {
+    font-size: 34px;
+  }
+  #wall img {
+    float: none;
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-height: 520px) {
+  #exhibit-nav {
+    bottom: 2px;
+  }
+  #wall {
+    padding: 12px 20px;
+    font-size: 16px;
+  }
+  #wall h2 {
+    font-size: 29px;
+  }
+}
+
+.network {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin-top: 1.5em;
+  color: var(--mint);
+  font: clamp(12px, 1.1vw, 20px) var(--mono);
+}
+.network i {
+  height: 1px;
+  background: #7fbbb8;
+  position: relative;
+  flex: 1;
+}
+.network i:before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--ink);
+  top: -2px;
+  border-radius: 50%;
+  animation: packet 2.3s linear infinite;
+}
+.network i:last-of-type:before {
+  animation-delay: -1.15s;
+}
+@keyframes packet {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+body:has(#pause[aria-label="Resume motion"]) .network i:before {
+  animation-play-state: paused;
+}
+#wall .part-note {
+  font-size: 0.95em;
+}
+#wall:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 380px) {
+  #exhibit-nav button,
+  #exhibit-nav #destination {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}

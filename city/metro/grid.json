@@ -1,0 +1,179 @@
+{
+  "updated": "2026-12-17",
+  "repos": [
+    {
+      "name": "lanofgajanan",
+      "plot": 0,
+      "language": null,
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-12-14",
+      "days": [
+        "2026-12-13",
+        "2026-12-14"
+      ],
+      "release": null
+    },
+    {
+      "name": "Project-Undead-Realm-Modpack",
+      "plot": 1,
+      "language": "JavaScript",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-10-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "MyPortfolioWebsite",
+      "plot": 2,
+      "language": "JavaScript",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-12-14",
+      "days": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-13",
+        "2026-12-14"
+      ],
+      "release": null
+    },
+    {
+      "name": "SimpleSampleWebsite",
+      "plot": 3,
+      "language": "HTML",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-10-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "osc-learners",
+      "plot": 4,
+      "language": "HTML",
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-11-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "AegisOS",
+      "plot": 5,
+      "language": null,
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-10-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "assignmentportfolio",
+      "plot": 6,
+      "language": "HTML",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-10-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "Cyberspace",
+      "plot": 7,
+      "language": "JavaScript",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-12-17",
+      "days": [
+        "2026-12-07",
+        "2026-12-17"
+      ],
+      "release": null
+    },
+    {
+      "name": "Web101Notes",
+      "plot": 8,
+      "language": "HTML",
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-11-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "manim",
+      "plot": 9,
+      "language": "Python",
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-11-14",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "EvilDuck",
+      "plot": 10,
+      "language": "C++",
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-12-14",
+      "days": [
+        "2026-12-02",
+        "2026-12-14"
+      ],
+      "release": null
+    },
+    {
+      "name": "blog",
+      "plot": 11,
+      "language": "Astro",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-12-17",
+      "days": [
+        "2026-11-25",
+        "2026-11-27",
+        "2026-11-29",
+        "2026-12-14"
+      ],
+      "release": null
+    },
+    {
+      "name": "podium",
+      "plot": 12,
+      "language": "TypeScript",
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-12-13",
+      "days": [
+        "2026-11-22",
+        "2026-12-13"
+      ],
+      "release": null
+    },
+    {
+      "name": "olake-go",
+      "plot": 13,
+      "language": null,
+      "fork": true,
+      "archived": false,
+      "pushed": "2026-12-04",
+      "days": [],
+      "release": null
+    },
+    {
+      "name": "Legionux",
+      "plot": 14,
+      "language": "Python",
+      "fork": false,
+      "archived": false,
+      "pushed": "2026-12-16",
+      "days": [
+        "2026-12-16"
+      ],
+      "release": "2026-12-16"
+    }
+  ]
+}
