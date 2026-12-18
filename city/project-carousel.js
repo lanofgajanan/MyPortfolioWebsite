@@ -72,7 +72,12 @@ export async function projectGallery(select){
     radius=(chord+(arc-chord)*cfg.curve)*cfg.radiusScale;
     const bend=cfg.curve?radius/cfg.curve:0;
     const tileWidth=width/cfg.tiles;
-    camera.style.transform='translateZ('+(-radius)+'px) rotateX('+cfg.tilt+'deg)';
+    // Tilting the ring moves the front card by radius * sin(tilt).
+    // Reserve a little vertical margin for perspective and the focus outline.
+    const room=Math.max(0,(strip.clientHeight-height)*.4);
+    const limit=Math.asin(Math.min(1,room/radius))*180/Math.PI;
+    const tilt=Math.max(-limit,Math.min(limit,cfg.tilt));
+    camera.style.transform='translateZ('+(-radius)+'px) rotateX('+tilt+'deg)';
     cards.forEach((card,i)=>{
       Object.assign(card.style,{width:width+'px',height:height+'px',
         transform:'translate(-50%,-50%) rotateY('+i*step+'deg) translateZ('+radius+'px)'});

@@ -6,7 +6,7 @@
 
     <!-- Primary meta -->
     <title>Gajanan Lohar — Portfolio &amp; System Archive | lanofgajanan.pp.ua</title>
-    <meta name="description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+    <meta name="description" content="Fly through Megacity to explore Gajanan Lohar’s software, electronics and writing." />
     <meta name="author" content="Gajanan Lohar" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#09090b" />
@@ -19,13 +19,13 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="lanofgajanan.pp.ua" />
     <meta property="og:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
-    <meta property="og:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+    <meta property="og:description" content="Fly through Megacity to explore Gajanan Lohar’s software, electronics and writing." />
     <meta property="og:url" content="https://lanofgajanan.pp.ua/" />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
-    <meta name="twitter:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+    <meta name="twitter:description" content="Fly through Megacity to explore Gajanan Lohar’s software, electronics and writing." />
 
     <script type="application/ld+json">
     {
@@ -51,67 +51,79 @@
     }
     </script>
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
-    <script type="importmap">
-      {"imports":{
-        "/city/config/tour-config.js":"/city/config/tour-config.js?v=config-folder-2",
-        "/city/tour-content.js":"/city/tour-content.js?v=travel-look-5",
-        "/city/engine/colors.js":"/city/engine/colors.js?v=config-folder-2",
-        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=config-folder-2",
-        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=config-folder-2",
-        "/city/welcome-flight.js":"/city/welcome-flight.js?v=config-folder-2",
-        "three":"/city/three.js",
-        "/city/engine/street-life.js":"/city/engine/street-life.js?v=config-folder-2",
-        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=config-folder-2",
-        "/city/tour-paths.js":"/city/tour-paths.js?v=config-folder-2",
-        "/city/page-framing.js":"/city/page-framing.js?v=config-folder-2",
-        "/city/project-carousel.js":"/city/project-carousel.js?v=config-folder-2",
-        "/city/config/animation-config.js":"/city/config/animation-config.js?v=config-folder-2",
-        "/city/config/color-config.js":"/city/config/color-config.js?v=config-folder-2",
-        "/city/tour-motion.js":"/city/tour-motion.js?v=config-folder-2",
-        "/city/tour-walls.js":"/city/tour-walls.js?v=config-folder-2"
-      }}
-    </script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@600&amp;family=IBM+Plex+Mono&amp;family=Instrument+Serif&amp;display=swap">
-    <link rel="stylesheet" href="/city/tour.css?v=mobile-timeline-29">
-    <link rel="stylesheet" href="/policies.css">
+    <meta property="og:image" content="https://lanofgajanan.pp.ua/city/metro/skyline.jpg">
+    <meta name="twitter:image" content="https://lanofgajanan.pp.ua/city/metro/skyline.jpg">
+    <script type="importmap">{"imports":{"three":"/city/three.js"}}</script>
+    <link rel="stylesheet" href="/city/metro/exhibits.css">
+    <link rel="stylesheet" href="/city/metro/metro.css">
   </head>
   <body>
-    <div id="boot" hidden><button id="boot-gate" type="button">Press any button to continue</button><pre hidden aria-hidden="true"><code></code><output></output></pre></div>
-    <script type="module">import '/city/tour-motion.js';</script>
-    <div id="wall-pages" aria-hidden="true" inert></div>
-    <canvas aria-label="Legacy City flythrough"></canvas>
-    <header><strong>Gajanan</strong></header>
-    <div id="welcome"><span id="greeting"></span><small id="tagline"></small></div>
-    <nav id="tour-timeline" aria-label="Tour timeline">
-      <div class="tour-ticks" aria-hidden="true"></div>
-      <input type="range" min="0" max="1000" value="0" aria-label="Tour position" aria-orientation="vertical">
-    </nav>
-    <footer id="route" tabindex="-1" aria-label="City tour">
-      <button id="district" aria-keyshortcuts="W ArrowUp" hidden></button>
-      <span id="hint" role="status">Scroll to explore the city</span>
-      <button id="read-page" class="focus-control" aria-keyshortcuts="W ArrowUp" hidden></button>
-    </footer>
-    <footer class="policy-links">
-      <nav aria-label="Site policies">
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms of Use</a>
+    <main>
+      <canvas id="city" aria-label="Megacity, an interactive 3D portfolio" tabindex="0"></canvas>
+      <div id="shade"></div>
+      <section id="wall" hidden aria-label="Building wall" tabindex="0"></section>
+      <nav id="exhibit-nav" hidden aria-label="Explore exhibits">
+        <button id="depart">Back</button>
+        <button id="prior" aria-label="Previous exhibit">←</button>
+        <button id="destination" aria-live="polite"></button>
+        <button id="advance" aria-label="Next exhibit">→</button>
+        <button id="skip" hidden>Skip flight</button>
       </nav>
-    </footer>
-    <dialog>
-      <div id="panel-content" tabindex="-1" autofocus></div>
-      <p id="reader-hint"></p>
-      <button id="close" class="focus-control" aria-keyshortcuts="S Backspace Escape">Close transmission</button>
-    </dialog>
-    <dialog id="project-gallery" aria-labelledby="gallery-title">
-      <h2 id="gallery-title">Projects</h2>
-      <div class="gallery-strip"></div>
-      <div class="gallery-controls">
-        <button type="button" data-prev aria-label="Previous project" aria-keyshortcuts="A ArrowLeft">←</button>
-        <output aria-live="polite"></output>
-        <button type="button" data-next aria-label="Next project" aria-keyshortcuts="D ArrowRight">→</button>
-        <button type="button" data-back aria-keyshortcuts="S ArrowDown Backspace Escape">Back to Projects district</button>
-      </div>
-    </dialog>
-    <script type="module" src="/city/tour.js?v=config-folder-2"></script>
+      <header>
+        <a id="home" href="#welcome" aria-label="Gajanan Lohar, home">
+          <svg width="43" height="34" viewBox="0 0 46 34" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M31 4H14L3 29h17l6-13H15M37 4 26 29h17"/></svg>
+        </a>
+        <nav id="commands" aria-label="Explore Megacity">
+          <button id="rides">Rides</button><button id="fly">Fly</button>
+          <button id="pause" title="Pause motion" aria-label="Pause motion">Ⅱ</button>
+          <button id="console" aria-label="Settings and terminal" title="Settings and terminal">&gt;_</button>
+          <span id="graphics"></span>
+        </nav>
+      </header>
+      <nav id="rail" aria-label="Tour stops"><button id="railToggle" aria-expanded="false" aria-label="Show districts"><span></span></button><div id="stops"></div></nav>
+      <section id="intro">
+        <h1 tabindex="0">Gajanan<br>Lohar</h1>
+        <p>Software, electronics and cybersecurity.</p>
+        <div class="actions">
+          <button id="enter" class="primary">Explore the city <span>↗</span></button>
+          <button id="projects">Projects</button>
+        </div>
+        <div class="address"><a href="mailto:lanofgajanan@gmail.com">lanofgajanan@gmail.com</a>
+          <button id="copy" aria-label="Copy email address" title="Copy address"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="10" height="10" rx="1.5"/><path d="M3 12H2V2h10v1"/></svg></button></div>
+      </section>
+      <section id="caption" hidden>
+        <div id="stop-name"></div>
+        <h2 tabindex="0"></h2><p></p>
+        <div class="actions"><button id="open" class="primary">Open</button><button id="next">Next stop ↓</button></div>
+      </section>
+      <aside id="navigator">
+        <canvas id="map" width="510" height="350" aria-label="Route map, select a stop"></canvas>
+        <button id="satellite">Satellite view</button>
+      </aside>
+      <div id="travel" hidden><button id="return">Return to tour</button><span id="hint"></span></div>
+      <div id="pad" hidden><button data-key="w" aria-label="Forward">↑</button><button data-key="s" aria-label="Back">↓</button><button data-key="e" aria-label="Ascend">+</button><button data-key="q" aria-label="Descend">−</button></div>
+      <footer><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button id="freelance">Freelance enquiries</button><span id="loading" role="status">Surveying Megacity…</span></footer>
+      <output id="notice" role="status"></output>
+      <pre id="stats" hidden></pre>
+      <dialog id="reader"><button class="close" autofocus>Close ×</button><div id="article"></div></dialog>
+      <dialog id="menu" aria-labelledby="menu-title"><div id="choices"></div><button class="close">Close ×</button></dialog>
+      <aside id="tools" aria-label="City inspector" hidden>
+        <div class="inspector-head"><strong>City inspector</strong><button id="dismiss-tools" aria-label="Close inspector">×</button></div>
+        <div class="inspector-body">
+          <label for="inspect-stop">View from</label><select id="inspect-stop"></select>
+          <fieldset><legend>City layers</legend><div id="layers"></div></fieldset>
+          <label for="separation">Layer separation <output id="amount">0%</output></label>
+          <input id="separation" type="range" min="0" max="100" value="0">
+          <div class="row"><button id="explode">Separate</button><button id="reset-layers">Reset</button></div>
+          <div class="row"><button id="motion">Pause</button><button id="hud" aria-pressed="false">Live stats</button></div>
+          <form id="terminal"><label for="command">Developer terminal</label>
+            <div class="row"><input id="command" placeholder="Type help" spellcheck="false" autocomplete="off"><button>Run</button></div>
+            <output id="result" role="status">Drag to orbit. Scroll to zoom.</output>
+          </form>
+        </div>
+      </aside>
+      <noscript><a href="/city/metro/projects/">View projects</a></noscript>
+    </main>
+    <script type="module" src="/city/metro/main.js"></script>
   </body>
 </html>

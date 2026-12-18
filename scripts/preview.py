@@ -32,7 +32,7 @@ def homepage():
     imports["three"] = imports["/city/three.js"]
     html = re.sub(r'(<script type="importmap">).*?(</script>)',
                   lambda m: m[1] + json.dumps({"imports": imports}) + m[2], html, flags=re.S)
-    return re.sub(r'((?:src|href)="/city/(?:tour\.js|tour\.css))(?:\?v=[^"]*)?"',
+    return re.sub(r'((?:src|href)="/city/(?:tour\.js|tour\.css|metro/main\.js|metro/metro\.css|metro/exhibits\.css|project-gallery\.css))(?:\?v=[^"]*)?"',
                   lambda m: m[1] + "?v=" + digest.hexdigest()[:16] + '"', html).encode()
 
 

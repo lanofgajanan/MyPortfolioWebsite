@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Primary meta -->
+    <title>Gajanan Lohar — Portfolio &amp; System Archive | lanofgajanan.pp.ua</title>
+    <meta name="description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+    <meta name="author" content="Gajanan Lohar" />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="canonical" href="https://lanofgajanan.pp.ua/" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2309090b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2334d399' stroke-width='2.5'/%3E%3C/svg%3E" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="lanofgajanan.pp.ua" />
+    <meta property="og:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
+    <meta property="og:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+    <meta property="og:url" content="https://lanofgajanan.pp.ua/" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
+    <meta name="twitter:description" content="Explore Gajanan Lohar’s portfolio through a scroll-driven tour of Legacy City." />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://lanofgajanan.pp.ua/#person",
+          "name": "Gajanan Lohar",
+          "url": "https://lanofgajanan.pp.ua/",
+          "jobTitle": "Software Engineer",
+          "description": "Software engineer & builder shaping fast, human-scale software.",
+          "knowsAbout": ["Software Engineering", "Product Development", "Self-Hosted Infrastructure", "Private Cloud", "Cyberpunk UI"]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://lanofgajanan.pp.ua/#website",
+          "url": "https://lanofgajanan.pp.ua/",
+          "name": "Gajanan Lohar Portfolio",
+          "publisher": { "@id": "https://lanofgajanan.pp.ua/#person" }
+        }
+      ]
+    }
+    </script>
+    <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
+    <script type="importmap">
+      {"imports":{
+        "/city/config/tour-config.js":"/city/config/tour-config.js?v=config-folder-2",
+        "/city/tour-content.js":"/city/tour-content.js?v=travel-look-5",
+        "/city/engine/colors.js":"/city/engine/colors.js?v=config-folder-2",
+        "/city/engine/scene-builder.js":"/city/engine/scene-builder.js?v=config-folder-2",
+        "/city/engine/outer-districts.js":"/city/engine/outer-districts.js?v=config-folder-2",
+        "/city/welcome-flight.js":"/city/welcome-flight.js?v=config-folder-2",
+        "three":"/city/three.js",
+        "/city/engine/street-life.js":"/city/engine/street-life.js?v=config-folder-2",
+        "/city/engine/city-generator.js":"/city/engine/city-generator.js?v=config-folder-2",
+        "/city/tour-paths.js":"/city/tour-paths.js?v=config-folder-2",
+        "/city/page-framing.js":"/city/page-framing.js?v=config-folder-2",
+        "/city/project-carousel.js":"/city/project-carousel.js?v=config-folder-2",
+        "/city/config/animation-config.js":"/city/config/animation-config.js?v=config-folder-2",
+        "/city/config/color-config.js":"/city/config/color-config.js?v=config-folder-2",
+        "/city/tour-motion.js":"/city/tour-motion.js?v=config-folder-2",
+        "/city/tour-walls.js":"/city/tour-walls.js?v=config-folder-2"
+      }}
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@600&amp;family=IBM+Plex+Mono&amp;family=Instrument+Serif&amp;display=swap">
+    <link rel="stylesheet" href="/city/tour.css?v=mobile-timeline-29">
+    <link rel="stylesheet" href="/policies.css">
+  </head>
+  <body>
+    <a style="position:fixed;right:1.2rem;top:1.2rem;z-index:999;color:white;background:#071319;padding:.6rem" href="/#district/archive">Return to Megacity</a>
+    <div id="boot" hidden><button id="boot-gate" type="button">Press any button to continue</button><pre hidden aria-hidden="true"><code></code><output></output></pre></div>
+    <script type="module">import '/city/tour-motion.js';</script>
+    <div id="wall-pages" aria-hidden="true" inert></div>
+    <canvas aria-label="Legacy City flythrough"></canvas>
+    <header><strong>Gajanan</strong></header>
+    <div id="welcome"><span id="greeting"></span><small id="tagline"></small></div>
+    <nav id="tour-timeline" aria-label="Tour timeline">
+      <div class="tour-ticks" aria-hidden="true"></div>
+      <input type="range" min="0" max="1000" value="0" aria-label="Tour position" aria-orientation="vertical">
+    </nav>
+    <footer id="route" tabindex="-1" aria-label="City tour">
+      <button id="district" aria-keyshortcuts="W ArrowUp" hidden></button>
+      <span id="hint" role="status">Scroll to explore the city</span>
+      <button id="read-page" class="focus-control" aria-keyshortcuts="W ArrowUp" hidden></button>
+    </footer>
+    <footer class="policy-links">
+      <nav aria-label="Site policies">
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms of Use</a>
+      </nav>
+    </footer>
+    <dialog>
+      <div id="panel-content" tabindex="-1" autofocus></div>
+      <p id="reader-hint"></p>
+      <button id="close" class="focus-control" aria-keyshortcuts="S Backspace Escape">Close transmission</button>
+    </dialog>
+    <dialog id="project-gallery" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">Projects</h2>
+      <div class="gallery-strip"></div>
+      <div class="gallery-controls">
+        <button type="button" data-prev aria-label="Previous project" aria-keyshortcuts="A ArrowLeft">←</button>
+        <output aria-live="polite"></output>
+        <button type="button" data-next aria-label="Next project" aria-keyshortcuts="D ArrowRight">→</button>
+        <button type="button" data-back aria-keyshortcuts="S ArrowDown Backspace Escape">Back to Projects district</button>
+      </div>
+    </dialog>
+    <script type="module" src="/city/tour.js?v=config-folder-2"></script>
+  </body>
+</html>
