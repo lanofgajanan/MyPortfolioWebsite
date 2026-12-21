@@ -49,7 +49,7 @@ export const stops = [
     pages: ["github"],
     title: "GitHub",
     place: "Grid",
-    copy: "A district built from public repositories and milestones.",
+    copy: "Pick a tower or open the directory to explore my public repositories.",
     eye: [6700, 733, -4460],
     look: [6450, 585, -4870],
   },
@@ -91,7 +91,11 @@ function floorFor(id, raw) {
 }
 export function decode(hash) {
   const [kind, value, chapter, subchapter] = hash.replace(/^#/, "").split("/");
+  if (kind === "repo" && /^[a-zA-Z0-9_.-]+$/.test(value ?? ""))
+    return { index: 6, page: "github", floor: 0, repo: value };
   if (kind === "exhibition") return { index: 2, exhibition: true };
+  if (kind === "project" && value === "cyberspace" && chapter === "lab")
+    return { index: 2, project: value, floor: 0, research: true };
   if (kind === "project" && projects.includes(value))
     return { index: 2, project: value, floor: floorFor(value, chapter) };
   if (kind === "ride" && rides.some(([id]) => id === value)) return { index: 0, ride: value };

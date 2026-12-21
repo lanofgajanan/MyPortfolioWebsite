@@ -33,7 +33,16 @@ const choose = async (button, title) => {
 const hash = async (value) => page.evaluate((v) => (location.hash = v), value);
 try {
   await page.route("https://**", (route) => route.fulfill({ body: "", contentType: "text/css" }));
-  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.goto(base + "/#project/cyberspace/lab", { waitUntil: "domcontentloaded" });
+  await find("#loading[hidden]").waitFor({ state: "attached", timeout: 60000 });
+  await find(".instrument").waitFor();
+  assert.ok(await find("#fly").isEnabled());
+  await click("#destination");
+  await click(".instrument .experiment");
+  await mode("inspect");
+  await click("#dismiss-tools");
+  await find(".instrument").waitFor();
+  await click("#home");
   await find("#loading[hidden]").waitFor({ state: "attached", timeout: 60000 });
   await find("#city").waitFor();
   await shot("home");
@@ -75,6 +84,50 @@ try {
   await click("#open");
   await mode("exhibition");
   await shot("cylinder");
+  await click("#destination");
+  await page.waitForURL("**/#project/cyberspace");
+  await click(".lab-entry");
+  await page.waitForURL("**/#project/cyberspace/lab");
+  const panel = find("#wall .instrument");
+  await panel.waitFor();
+  await panel.locator("input").press("Home");
+  assert.equal(await panel.locator("input").inputValue(), "0");
+  await panel.getByText("Separate", { exact: true }).click();
+  await panel.getByText("Reassemble").click();
+  await panel.getByText("West Steps").click();
+  await panel.getByText("Full table").click();
+  await panel.getByText("Shader lab").click();
+  await find(".lab canvas").waitFor();
+  await click("#reader .close");
+  await click("#destination");
+  for (const name of ["Relief", "Streets", "Plots", "Rail", "Districts", "Rendering"]) {
+    await panel.locator("strong").filter({ hasText: name }).waitFor();
+    if (name !== "Rendering") await page.keyboard.press("ArrowRight");
+  }
+  await click("#fly");
+  await mode("fly");
+  await page.mouse.click(540, 290);
+  await panel.waitFor();
+  assert.equal(await panel.locator("input").inputValue(), "80");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await panel.getByText("West Steps").tap();
+  await panel.getByText("Full table").tap();
+  await find("#destination").tap();
+  await panel.getByText("01 / Relief").waitFor();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await find("#prior").tap();
+  await panel.getByText("06 / Rendering").waitFor();
+  await find("#depart").tap();
+  await page.waitForURL("**/#project/cyberspace");
+  await page.setViewportSize({ width: 1080, height: 720 });
+  for (let i = 2; i <= 5; i++) {
+    await click("#advance");
+    await page.waitForURL("**/#project/cyberspace/" + i);
+    await find("#wall article").waitFor();
+  }
+  await click("#depart");
+  await mode("exhibition");
+  console.log("Research table, picking, touch, layers and five floors passed.");
   await page.keyboard.press("ArrowRight");
   await click("#destination");
   await find("#wall article").waitFor();
@@ -165,6 +218,15 @@ try {
   await find("#destination").tap();
   await find("#wall article").waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
+  await hash("#github/github");
+  await find('.repos a[href="#repo/Cyberspace"]').tap();
+  await find(".repository h2").filter({ hasText: "Cyberspace" }).waitFor();
+  await find("#advance").tap();
+  await page.waitForFunction(
+    () => location.hash.startsWith("#repo/") && location.hash !== "#repo/Cyberspace",
+  );
+  await click("#depart");
+  await find(".repos").waitFor();
   await hash("#about-me/homelab/2");
   await find("#wall .network").waitFor();
   await shot("phone-wall");
@@ -197,6 +259,11 @@ try {
   await page.goto(base + "/#project/cyberspace", { waitUntil: "domcontentloaded" });
   await find("#wall article").waitFor();
   await page.waitForFunction(() => document.querySelector("#loading").textContent.includes("3D unavailable"));
+  await hash("#repo/Cyberspace");
+  await find(".repository a[href='https://github.com/lanofgajanan/Cyberspace']").waitFor();
+  await hash("#project/cyberspace/lab");
+  await find("#wall article").waitFor();
+  assert.equal(await find(".instrument").count(), 0);
   await click("#depart");
   await click("#depart");
   await click("#freelance");

@@ -1,7 +1,9 @@
+import { labKey, researchControls } from "./research.js";
 import { createInspector } from "./inspector.js";
+import { conversation } from "./conversation.js";
 import { companion } from "./companion.js";
 import { measuredTitle } from "./titles.js";
-import { repositoryGrid } from "./grid.js";
+import { repositoryGrid, repositoryWall, repoKey } from "./grid.js";
 const gridData = fetch("/city/metro/grid.json", { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : null))
   .catch(() => null);
@@ -9,6 +11,7 @@ let scout,
   grid,
   inspector,
   exhibits,
+  instrument,
   disposeBoard,
   failed = false,
   selected = 0;
@@ -71,6 +74,7 @@ for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) addEven
 function setMode(next) {
   invalidate();
   if (isExhibit()) {
+    instrument = null;
     exhibits?.leave();
     if (!["wall", "exhibition"].includes(next)) exhibits?.reset();
     ++loadId;
@@ -100,10 +104,13 @@ function setMode(next) {
   intro.hidden = mode !== "tour" || index !== 0;
   caption.hidden = mode !== "tour" || index === 0;
   $("fly").textContent = mode === "fly" ? "Tour" : "Fly";
+  updateTravelControls();
+  wake();
+}
+function updateTravelControls() {
   $("rides").disabled = !world;
   $("fly").disabled = !world;
   $("satellite").disabled = !world;
-  wake();
 }
 function push(hash) {
   if (location.hash !== hash) history.pushState(null, "", hash);
@@ -115,11 +122,19 @@ function goTo(i) {
 function floorId(id, floor) {
   return floor ? id + "/" + (floor + 1) : id;
 }
+function selectedRepo() {
+  return route.repo && grid?.repos.find((r) => r.name === route.repo);
+}
+function exhibitKey() {
+  const repo = selectedRepo();
+  return repo ? repoKey(repo) : route.research ? labKey : floorId(route.project || route.page, route.floor);
+}
 function isExhibit() {
   return mode === "wall" || mode === "exhibition";
 }
 function exit() {
   if (isExhibit()) return depart();
+  if (mode === "inspect" && route.research) return show(route);
   if ($("rail").classList.contains("expanded")) return collapse();
   if (mode !== "tour") goTo(index);
   else if (index) goTo(0);
@@ -129,6 +144,7 @@ function collapse() {
   $("railToggle").setAttribute("aria-expanded", "false");
 }
 function show(next) {
+  $("scout").close();
   const prior = index;
   route = next;
   if (reader.open) reader.close();
@@ -149,17 +165,28 @@ function show(next) {
   }
   $("stop-name").textContent = String(index).padStart(2, "0") + " / " + stop.place;
   caption.querySelector("p").textContent = stop.copy ?? "";
-  $("open").textContent = index === 2 ? "Projects" : index === 7 ? "Enter exhibit" : "Open";
+  $("open").textContent =
+    stop.id === "github" ? "Directory" : index === 2 ? "Projects" : index === 7 ? "Enter exhibit" : "Open";
   $("next").textContent = index === stops.length - 1 ? "Home ↑" : "Next stop ↓";
   if (isExhibit()) {
     if (next.project) selected = projects.indexOf(next.project);
     if (next.exhibition) rotate(0, true);
     else {
       updateExhibitNav();
-      read(exhibit, route.floor);
+      if (next.research && !failed) {
+        instrument = researchControls($("wall"), (...args) => exhibits?.reconstruct(...args), {
+          shader: openLab,
+          inspect: inspectCity,
+          zoom: () => {
+            exhibits.zoom();
+            $("skip").hidden = !flightPath.moving;
+          },
+        });
+      } else read(exhibit, route.floor);
     }
     if (exhibits) {
-      exhibits.enter(floorId(exhibit, route.floor), initialized ? (continuing ? 1.45 : 1.75) : 0);
+      exhibits.enter(exhibitKey(), initialized ? (continuing ? 1.45 : 1.75) : 0);
+      instrument?.draw();
       $("skip").hidden = !flightPath.moving;
     } else if (failed) flatView();
   } else if (next.ride) {
@@ -171,10 +198,8 @@ function show(next) {
         notice(rides.find(([id]) => id === next.ride)[1]);
       flightPath.follow(follow());
     }
-  } else {
-    const seconds = !initialized || !world ? 0 : Math.abs(index - prior) === 1 ? 2.4 : 1;
-    flightPath.to(index, seconds);
-  }
+  } else if (initialized && world) flightPath.visit(index, Math.abs(index - prior) === 1);
+  else flightPath.to(index, 0);
   initialized = true;
 }
 function go(d) {
@@ -245,6 +270,15 @@ async function read(id, floor) {
     a.textContent = "Visit my homelab";
     body.querySelector("article")?.append(a);
   }
+  if (id === "cyberspace" && !floor && !failed) {
+    const link = document.createElement("a");
+    link.href = address(labKey);
+    link.className = "lab-entry";
+    link.textContent = "Enter research facility ↓";
+    const title = body.querySelector(".subtitle");
+    if (title) title.after(link);
+    else body.prepend(link);
+  }
   if (id === "aegis")
     extra.insertAdjacentHTML("beforebegin", '<a href="#about-me/homelab">Where Aegis started</a>');
   if (!floor) await enrich(extra, [id]);
@@ -305,38 +339,9 @@ async function enrich(extra, ids) {
  <details><summary>Below the garden</summary><p>One resident refused to sell. Their block still rises through the eastern opening. Farther down, the valley has its own sky. Someone painted a moon and constellations on the underside of the garden.</p></details>
  <details><summary>Beyond the last landing</summary><p>The maintenance crew kept the upper ledges lit. Their lift still stops at an older street 902 metres below the rivers. Its cables continue into the dark. At the perimeter, something occasionally moves behind the red lines.</p></details>
  <a href="/city/legacy.html">Visit Legacy City</a>`;
-  if (ids[0] === "github") {
-    extra.innerHTML =
-      '<h2>Public repositories</h2><a href="https://github.com/lanofgajanan">GitHub profile</a>';
-    const snapshot = await gridData;
-    if (snapshot) {
-      const desc = document.createElement("p");
-      desc.textContent =
-        "Each building represents a public repository. Height reflects distinct days of observed public activity over the last 90 days. GitHub returns a limited event history. Snapshot from " +
-        snapshot.updated +
-        ".";
-      const list = document.createElement("ul");
-      list.className = "repos";
-      for (const r of snapshot.repos) {
-        const item = document.createElement("li"),
-          a = document.createElement("a"),
-          detail = document.createElement("small");
-        a.href = "https://github.com/lanofgajanan/" + encodeURIComponent(r.name);
-        a.textContent = r.name;
-        detail.textContent = [
-          r.language,
-          r.fork ? "Fork" : "",
-          r.archived ? "Archived" : "",
-          r.days.length + " active days",
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        item.append(a, detail);
-        list.append(item);
-      }
-      extra.querySelector("h2").after(desc);
-      extra.append(list);
-    }
+  if (id === "github") {
+    const name = route.repo;
+    repositoryWall(extra, await gridData, name);
   }
 }
 function openStop() {
@@ -346,6 +351,14 @@ function openStop() {
   push("#" + stops[index].id + "/" + stops[index].pages[0]);
 }
 function flatView() {
+  if (route.repo) updateExhibitNav();
+  if (route.research) {
+    route = decode(address("cyberspace"));
+    instrument = null;
+    updateExhibitNav();
+    read("cyberspace", 0);
+  }
+  $("wall").querySelector(".lab-entry")?.remove();
   if (mode === "exhibition") {
     $("wall").innerHTML =
       "<h2>Projects</h2><nav>" +
@@ -355,6 +368,18 @@ function flatView() {
   $("wall").hidden = false;
 }
 function updateExhibitNav() {
+  if (selectedRepo() || (failed && route.repo)) {
+    $("depart").textContent = "Directory";
+    $("destination").textContent = grid ? "Next tower" : "All repos";
+    $("advance").hidden = $("prior").hidden = !grid;
+    return;
+  }
+  if (route.research) {
+    $("depart").textContent = "Project";
+    $("destination").textContent = "Rebuild city";
+    $("advance").hidden = $("prior").hidden = false;
+    return;
+  }
   const atHub = mode === "exhibition";
   const id = route.project || route.page;
   const pages = stops[index].pages;
@@ -378,6 +403,17 @@ function rotate(dir, instant = false) {
   invalidate();
 }
 function advance(dir) {
+  const repo = selectedRepo();
+  if (repo) {
+    const items = grid.repos;
+    return push(address(repoKey(items[(items.indexOf(repo) + dir + items.length) % items.length])));
+  }
+  if (failed && route.repo) return depart();
+  if (instrument) {
+    $("destination").textContent = instrument.step(dir) === 5 ? "Rebuild city" : "Next layer";
+    invalidate();
+    return;
+  }
   if (mode === "exhibition") return rotate(dir);
   const id = route.project || route.page;
   const next = route.floor + dir;
@@ -389,6 +425,8 @@ function advance(dir) {
   push("#" + stops[index].id + "/" + item);
 }
 function depart() {
+  if (route.repo) return push(address("github"));
+  if (route.research) return push(address("cyberspace"));
   if (route.project) return push("#exhibition");
   goTo(index);
 }
@@ -587,6 +625,13 @@ const input = navigation({
   escape: exit,
   blocked,
 });
+const talk = conversation({
+  context: () => ({ ...route, index, ride: mode === "ride" ? route.ride : null }),
+  address, titleFor, push,
+  canFly: () => !!world,
+  fly: () => { if (mode !== "fly") $("fly").click(); },
+});
+$("ask-scout").onclick = talk;
 input.restore();
 
 function resize() {
@@ -690,16 +735,7 @@ async function start() {
   await new Promise(requestAnimationFrame);
   world = buildMegacityScene(scene, city, controls);
   drawMap = routeMap($("map"), camera, city.network, goTo);
-  scout = companion(scene, camera, canvas, () => {
-    if (mode === "tour" && index === 2) openStop();
-    else goTo(2);
-  });
-  gridData.then((data) => {
-    if (data) {
-      grid = repositoryGrid(scene, data);
-      invalidate();
-    }
-  });
+  scout = companion(scene, camera, canvas, talk);
   exhibits = exhibitions(
     scene,
     camera,
@@ -712,12 +748,26 @@ async function start() {
       } else push(address(id));
     },
     fragment,
+    () => ({ network: city.network, growth: city.corridor.growth, line: city.corridor.line }),
   );
+  gridData.then((data) => {
+    if (data) {
+      grid = repositoryGrid(scene, data, exhibits);
+      if (mode === "wall" && selectedRepo()) {
+        updateExhibitNav();
+        exhibits.enter(exhibitKey(), 0);
+      }
+      invalidate();
+    }
+  });
   graphics.activate(true);
   if (isExhibit()) {
-    exhibits.enter(floorId(route.project || route.page, route.floor), 0);
+    updateTravelControls();
+    exhibits.enter(exhibitKey(), 0);
     exhibits.turn(selected, true);
-    exhibits.print(floorId(route.project || route.page, route.floor), $("wall").querySelector("article"));
+    if (instrument) instrument.draw();
+    else
+      exhibits.print(floorId(route.project || route.page, route.floor), $("wall").querySelector("article"));
   } else if (route.ride) show(route);
   else setMode("tour");
   $("loading").hidden = true;

@@ -103,7 +103,7 @@ Keep hidden discoveries and the citywide technical evolution journey for later. 
 
 ### Phase 13C
 
-**Next build** · A visitor can follow the project route from the rotating cylinder into a recognizable Cyberspace research facility, inspect a miniature of the city they just crossed and leave by the guided route or free flight. Keep article text on physical surfaces. [Creative direction](decisions.md#research-facility) · [Relevant code](architecture.md#phase-13c)
+**Built for review** · [Handoff and checks](progress.md) · A visitor can follow the project route from the rotating cylinder into a recognizable Cyberspace research facility, inspect a miniature of the city they just crossed and leave by the guided route or free flight. Keep article text on physical surfaces. [Creative direction](decisions.md#research-facility) · [Relevant code](architecture.md#phase-13c)
 
 - Build an open, navigable interior at the existing landmark. Give the visitor an obvious entrance, stable reading angles, skippable camera travel and a clear return. Preserve the five existing project links and exhibition selection.
 - Explain how geography, streets, plots, railway, districts and rendering combine. Give visitors control over the reconstruction. Reuse the current city's data. Clearly distinguish illustrative layers from measured geometry. Keep the miniature bounded, with no recursive city generation or duplicate full renderer.

@@ -51,10 +51,16 @@ export function companion(scene, camera, canvas, visit) {
     canvas.style.cursor = curious ? "pointer" : "";
   }
   canvas.addEventListener("pointermove", hover);
+  // Resolve Scout before the exhibit picker, including when a tower is behind it.
+  let start;
+  canvas.addEventListener("pointerdown", (e) => { start = [e.clientX, e.clientY]; });
   canvas.addEventListener("click", (e) => {
+    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 9) return;
     hover(e);
-    if (curious) visit();
-  });
+    if (!curious) return;
+    e.stopImmediatePropagation();
+    visit();
+  }, true);
   const pos = new T.Vector3(),
     focus = new T.Vector3(),
     rest = new T.Vector3();
@@ -90,7 +96,7 @@ export function companion(scene, camera, canvas, visit) {
     if (!shell.visible) return;
     const distance = close ? 2.5 : moving ? 10 : 5;
     const height = distance * Math.tan((camera.fov * Math.PI) / 360);
-    const nod = returning ? Math.sin((t - entered) * Math.PI * 1.7) * 0.24 : 0;
+    const nod = returning && !reduced ? Math.sin((t - entered) * Math.PI * 1.7) * 0.24 : 0;
     const u = moving ? 0.17 : mode === "ride" ? -0.69 : camera.aspect < 1 ? 0.57 : 0.55;
     const v = mode === "ride" ? -0.52 : camera.aspect < 1 ? 0.23 : -0.17;
     pos
@@ -113,8 +119,8 @@ export function companion(scene, camera, canvas, visit) {
     bright.color.setHex(safe ? 0xff6452 : curious ? 0xfaffff : 0xffaa58).multiplyScalar(energy);
     lens.scale.y = doze ? 0.18 : 1;
     wings.forEach((o, i) => {
-      o.position.y = doze ? 0.32 : moving ? 0.65 : 0.49 + 0.047 * Math.sin(t * 2 + i);
-      o.rotation.x = moving ? -1.12 : doze ? 0.8 : 0.22 * Math.sin(i + t * 1.7);
+      o.position.y = doze ? 0.32 : moving ? 0.65 : reduced ? 0.49 : 0.49 + 0.047 * Math.sin(t * 2 + i);
+      o.rotation.x = moving ? -1.12 : doze ? 0.8 : reduced ? 0 : 0.22 * Math.sin(i + t * 1.7);
     });
   }
   return {
