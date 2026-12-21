@@ -45,12 +45,20 @@ def package(dest):
                      "city/legacy.html", "city/metro/engine/index.js", "city/metro/engine/megacity-worker.js",
                      "city/metro/grid.json", "city/metro/boundary.jpg", "city/metro/resume.html",
                      "city/metro/gajanan-lohar.pdf", "city/metro/skyline.jpg", "city/metro/projects/index.html"))
-    for project in ("cyberspace", "evilduck", "wellcheck", "aegis", "ab-kya"):
+    projects = ("cyberspace", "evilduck", "wellcheck", "aegis", "ab-kya")
+    for article in (*projects, "about", "homelab", "education", "build", "writing", "credential",
+                    "email", "interface", "welcome", "not-found", "aegis-site"):
+        required.add(f"city/content/{article}.html")
+    for project in projects:
         for item in ("index.html", "preview.jpg"):
             required.add(f"city/metro/projects/{project}/{item}")
 
     for name, path in files.items():
-        if name.endswith(".html") and not name.startswith("city/content/"):
+        if name.startswith("city/metro/") and name.endswith(".js") and "/engine/" not in name:
+            # Local static imports and lazy imports in the authored Metro modules.
+            for spec in re.findall(r"""(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}/[^"']+)["']""", path.read_text()):
+                required.add(urlsplit(urljoin(ORIGIN + name, spec)).path.lstrip("/"))
+        if name.endswith(".html"):
             refs = References(name)
             refs.feed(path.read_text())
             required.update(refs.links)

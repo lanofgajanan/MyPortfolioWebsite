@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4180";
@@ -56,6 +56,18 @@ try {
   await choose("#console", "City inspector");
   await mode("inspect");
   assert.equal(await find("#layers input").count(), 7);
+  await find("#command").fill("profile");
+  await page.keyboard.press("Enter");
+  await find("#result").filter({ hasText: "First render" }).waitFor();
+  assert.equal(await find("#inspect-stop option").count(), 20);
+  await find("#inspect-stop").selectOption("yard");
+  const download = page.waitForEvent("download");
+  await click("#save-view");
+  const report = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  assert.equal(report.view, "yard");
+  assert.deepEqual(report.eye.map(Math.round), [2186, 145, 3760]);
+  assert.ok(report.firstRenderMs > 0 && report.draws > 0);
+  await find("#inspect-stop").selectOption("center");
   await click("#explode");
   await find("#layers input").nth(5).check();
   await find("#layers input").nth(6).check();
@@ -133,6 +145,38 @@ try {
   await find("#wall article").waitFor();
   assert.equal(await find("dialog[open]").count(), 0);
   await page.waitForURL("**/#project/evilduck");
+  for (const [id, width, height] of [
+    ["evilduck", 1080, 720],
+    ["wellcheck", 844, 390],
+    ["aegis", 390, 844],
+    ["ab-kya", 320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await hash("#project/" + id);
+    await click('.lab-entry[href="#project/' + id + '/visit"]');
+    const buttons = find(".facility button");
+    await buttons.first().waitFor();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await buttons.nth(1).getAttribute("aria-pressed"), "true");
+    await buttons.last().tap();
+    assert.equal(await buttons.last().getAttribute("aria-pressed"), "true");
+    await shot(id + "-visit");
+    await click("#destination");
+    assert.equal(await buttons.first().getAttribute("aria-pressed"), "true");
+    if (id === "evilduck") {
+      await click("#fly");
+      await mode("fly");
+      await page.mouse.click(540, 275);
+      await buttons.first().waitFor();
+    }
+    await click("#depart");
+    await page.waitForURL("**/#project/" + id);
+    await find("#wall article").waitFor();
+  }
+  console.log("Four facilities, station controls, free flight and returns passed.");
+  await page.setViewportSize({ width: 1080, height: 720 });
+  await hash("#project/evilduck");
+  await find('.lab-entry[href="#project/evilduck/visit"]').waitFor();
   await click("#advance");
   await page.waitForURL("**/#project/evilduck/2");
   await find("#wall").getByText("A clearer device dashboard").waitFor();
@@ -147,6 +191,13 @@ try {
   await mode("fly");
   await page.keyboard.press("Escape");
   await mode("tour");
+  for (const id of ["delivery", "road", "ramp", "arcade"]) {
+    await hash("#ride/" + id);
+    await mode("ride");
+    await shot(id);
+    await click("#return");
+    await mode("tour");
+  }
   await choose("#rides", "Follow C27");
   await find(".cargo-panel input").waitFor();
   assert.ok(await find("#pause").isHidden());
@@ -177,6 +228,59 @@ try {
   assert.ok((await page.request.get(base + (await find("a[download]").getAttribute("href")))).ok());
   await page.goBack();
   await page.waitForURL("**/#district/projects");
+  for (const [slug, title] of [
+    ["about-me/about", "How I got started"],
+    ["about-me/education", "Education"],
+    ["about-me/build", "What I’m building"],
+    ["writing/writing", "Gajanan’s Lab Notes"],
+    ["contact/email", "Contact"],
+    ["records/credential", "Google Gen AI Academy"],
+  ]) {
+    await hash("#" + slug);
+    const heading = find("#wall article h2").filter({ hasText: title });
+    await heading.waitFor();
+    await shot(slug.split("/")[1]);
+    await click("#fly");
+    await mode("fly");
+    await page.mouse.click(540, 340);
+    await heading.waitFor();
+    assert.equal(new URL(page.url()).hash, "#" + slug);
+  }
+  const lift = find('#wall a[href="#ride/shaft/records"]');
+  await click("#wall .journeys summary");
+  await click('#wall a[href="#ride/cargo/records"]');
+  await find(".cargo-panel input").waitFor();
+  await click("#return");
+  await lift.waitFor();
+  await lift.click();
+  await mode("ride");
+  await click("#return");
+  await lift.waitFor();
+  await page.goBack();
+  await mode("ride");
+  await page.keyboard.press("Escape");
+  await lift.waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await hash("#about-me/education");
+  await find('#wall a[href="#about-me/build"]').tap();
+  await find('#wall a[href="#project/wellcheck"]').waitFor();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await find('#wall a[href="#project/wellcheck"]').tap();
+  await page.waitForURL("**/#project/wellcheck");
+  await page.setViewportSize({ width: 1080, height: 720 });
+  console.log("Hillside, writing, contact, Records, picking, touch and lift history passed.");
+  await hash("#about-me/build");
+  await click('a[href="#ride/passenger/exhibition"]');
+  await mode("ride");
+  await click("#return");
+  await mode("exhibition");
+  await hash("#github/github");
+  await find("#wall .repos").waitFor();
+  if (await find("#wall details").count()) {
+    await find("#wall summary").filter({ hasText: "This week" }).click();
+    await find("#wall details a").first().click();
+  } else await find("#wall .repos li a").first().click();
+  await find(".repository").waitFor();
   await page.route("**/city/content/build.html", (r) => r.fulfill({ status: 503 }));
   await hash("#about-me/build");
   await find("#wall").getByText("This entry is unavailable.", { exact: false }).waitFor();
@@ -210,7 +314,10 @@ try {
   await choose("#console", "City inspector");
   await find("#explode").tap();
   await shot("inspect-phone");
-  await find("#dismiss-tools").tap();
+  await find("#inspect-stop").selectOption("cleaning");
+  await find("#launch-view").tap();
+  await mode("fly");
+  await find("#return").tap();
   await find("#projects").tap();
   await page.setViewportSize({ width: 844, height: 390 });
   await find("#advance").tap();
@@ -241,6 +348,7 @@ try {
   await find(".bench .parts button").first().click();
   await page.goto(base + "/404.html");
   await find('main a[href="/"]').waitFor();
+  await page.evaluate(() => window.pageCopyReady);
   await page.unroute("**/city/content/build.html");
   await page.goto(base + "/city/legacy.html");
   await page.waitForFunction(
@@ -259,11 +367,22 @@ try {
   await page.goto(base + "/#project/cyberspace", { waitUntil: "domcontentloaded" });
   await find("#wall article").waitFor();
   await page.waitForFunction(() => document.querySelector("#loading").textContent.includes("3D unavailable"));
+  await hash("#ride/passenger/exhibition");
+  await mode("exhibition");
+  await hash("#ride/shaft/records");
+  await find("#wall h2").filter({ hasText: "Google Gen AI Academy" }).waitFor();
+  assert.equal(await lift.count(), 0);
+  assert.equal(await find("#wall .journeys").count(), 0);
+  await hash("#writing/writing");
+  await find('#wall a[href="https://blog.lanofgajanan.pp.ua"]').waitFor();
   await hash("#repo/Cyberspace");
   await find(".repository a[href='https://github.com/lanofgajanan/Cyberspace']").waitFor();
   await hash("#project/cyberspace/lab");
   await find("#wall article").waitFor();
   assert.equal(await find(".instrument").count(), 0);
+  await hash("#project/aegis/visit");
+  await find("#wall article h2").filter({ hasText: "Aegis" }).waitFor();
+  assert.equal(await find(".facility, .lab-entry").count(), 0);
   await click("#depart");
   await click("#depart");
   await click("#freelance");

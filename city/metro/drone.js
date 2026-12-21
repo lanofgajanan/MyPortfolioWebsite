@@ -27,8 +27,8 @@ function sequence(index, alternate) {
       return {
         seconds: 6.2,
         keys: [
-          [0.95, -4280, 340, 1110, -92, -18, -6],
-          [1.6, -3860, 246, 1165, -75, -3, 3],
+          [0.95, -4285, 358, 1246, -92, -18, -6],
+          [1.6, -3845, 241, 1173, -75, -3, 3],
           [2.3, -3437, 222, 1041, -74, -2, -2],
           [2.95, -2890, 264, 870, -99, 1, -6],
           [4.1, -430, 725, 2180, -129, -14, -5],
@@ -53,11 +53,11 @@ function sequence(index, alternate) {
       return {
         seconds: 5.8,
         keys: [
-          [0.82, -4013, 384, -608, -72, -36, 0],
-          [1.65, -4460, 605, 130, -118, -22, -6],
-          [2.75, -5310, 490, 1800, -194, -10, -4],
-          [3.75, -5560, 310, 3780, -213, -3, 4],
-          [4.61, -4920, alternate ? 390 : 265, 4980, -282, 7, -6],
+          [0.82, -4013, 525, -608, -72, -36, 0],
+          [1.65, -4460, 650, 130, -118, -22, -6],
+          [2.75, -5310, 490, 1800, -178, -10, -4],
+          [3.75, -5560, 310, 3780, -139, -3, 4],
+          [4.61, -4920, alternate ? 390 : 265, 4980, -68, 7, 6],
         ],
       };
     case "records":
@@ -91,7 +91,7 @@ function sequence(index, alternate) {
       return {
         seconds: 5.95,
         keys: [
-          [0.9, 7120, 474, -4770, -54, -21, -6],
+          [0.9, 7120, 474, -4770, -64, -21, -6],
           [1.67, 7539, 211, -4517, -132, -4, -7],
           [2.35, 7851, 167, -4201, -139, -4, -2],
           [3.12, 8330, 332, -3430, -144, 1, 3],
@@ -132,24 +132,32 @@ const shortest = (angle) => euclideanModulo(angle + 180, 360) - 180;
 
 // Direct selections take a shorter aerial crossing and join the final reveal.
 // Lift vertically first, especially at the market and inside the fracture.
-function crossing(from, eye, arrival, start, finish, alternate) {
+function crossing(from, eye, approach, start, finish, alternate) {
   const seconds = 3.1 + Math.min(1.9, from.distanceTo(eye) / 8500);
   const turn = shortest(finish - start);
   const offset = alternate ? -0.14 : 0.14;
-  const [ , x, y, z, heading, pitch, bank] = arrival;
+  const [, x, y, z, heading, pitch, bank] = approach.at(-1);
+  const [, leadX, , leadZ] = approach.at(-2);
+  const course = Math.atan2(from.x - x, from.z - z);
+  const midYaw = start + turn * 0.55;
+  const pan = 23 * Math.sin(course - degToRad(midYaw));
+  // Approach along the last bend so the camera still carries horizontal
+  // momentum when the final reveal changes height.
+  const entryX = lerp(x, leadX, 0.55);
+  const entryZ = lerp(z, leadZ, 0.55);
   return {
     seconds,
     keys: [
-      [seconds * 0.21, from.x, 1430, from.z, start + turn * 0.18, -36, bank],
+      [seconds * 0.21, from.x, 1650, from.z, start + turn * 0.18, -36, bank],
       [
         seconds * 0.48,
-        lerp(from.x, x, 0.5) + (z - from.z) * offset,
-        1740,
-        lerp(from.z, z, 0.5) - (x - from.x) * offset,
-        start + turn * 0.55, -43, -bank,
+        lerp(from.x, entryX, 0.5) + (entryZ - from.z) * offset,
+        alternate ? 2060 : 1840,
+        lerp(from.z, entryZ, 0.5) - (entryX - from.x) * offset,
+        midYaw + pan, -43, -bank,
       ],
-      [seconds * 0.73, x, 1340, z, finish + shortest(heading - finish) * 0.4, -39, bank],
-      [seconds * 0.86, x, y, z, finish + shortest(heading - finish) * 0.3, pitch, bank / 2],
+      [seconds * 0.72, entryX, Math.max(1340, y + 230), entryZ, finish + shortest(heading - finish) * 0.4, -39, bank],
+      [seconds * 0.86, x, y, z, finish + shortest(heading - finish) * 0.3, Math.min(pitch, -18), bank / 2],
     ],
   };
 }
@@ -176,7 +184,7 @@ export function droneShot(source, target, from, eye, start, finish, alternate = 
     keys = keys.reverse().map(([t, x, y, z, yaw, pitch, bank]) =>
       [seconds - t, x, y, z, yaw, pitch, -bank]);
   } else if (!forward) {
-    ({ seconds, keys } = crossing(from, eye, keys.at(-1), radToDeg(start.y), radToDeg(finish.y), alternate));
+    ({ seconds, keys } = crossing(from, eye, keys, radToDeg(start.y), radToDeg(finish.y), alternate));
   }
 
   keys.unshift([0, from.x, from.y, from.z, radToDeg(start.y), radToDeg(start.x), radToDeg(start.z)]);
@@ -186,6 +194,25 @@ export function droneShot(source, target, from, eye, start, finish, alternate = 
     keys[i][4] = prev + shortest(keys[i][4] - prev);
   }
 
+  return { seconds, sample: interpolate(keys) };
+}
+
+// The inspector draws the first take in tour order, including the return home.
+export function tourGuide(vertices) {
+  return vertices.flatMap((from, source) => {
+    const target = (source + 1) % vertices.length;
+    const { seconds, keys } = sequence(target, false);
+    const positions = keys.map((key) => key.slice(0, 4));
+    const sample = interpolate([[0, ...from.toArray()], ...positions, [seconds, ...vertices[target].toArray()]]);
+    return Array.from({ length: 121 }, (_, i) => {
+      const point = new T.Vector3();
+      sample(seconds * i / 120, point);
+      return point;
+    });
+  });
+}
+
+function interpolate(keys) {
   const speed = velocities(keys);
   const pose = new Float64Array(7);
   function sample(time, position, rotation) {
@@ -195,12 +222,13 @@ export function droneShot(source, target, from, eye, start, finish, alternate = 
     const span = b[0] - a[0];
     const u = T.MathUtils.clamp((time - a[0]) / span, 0, 1);
     const blend = u * u * (3 - 2 * u);
-    for (let axis = 1; axis <= 6; axis++) {
+    const axes = rotation ? 6 : 3;
+    for (let axis = 1; axis <= axes; axis++) {
       pose[axis] = lerp(a[axis], b[axis], blend)
         + span * u * (1 - u) * ((1 - u) * speed[i][axis] - u * speed[i + 1][axis]);
     }
     position.set(pose[1], pose[2], pose[3]);
     rotation?.set(degToRad(pose[5]), degToRad(pose[4]), degToRad(pose[6]), "YXZ");
   }
-  return { seconds, sample };
+  return sample;
 }

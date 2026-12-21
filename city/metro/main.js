@@ -1,3 +1,5 @@
+import { frameHistory } from "./performance.js";
+import { facilities, facilityControls, rooftop } from "./facilities.js";
 import { labKey, researchControls } from "./research.js";
 import { createInspector } from "./inspector.js";
 import { conversation } from "./conversation.js";
@@ -41,6 +43,7 @@ let renderer,
   mode = "tour",
   index = 0,
   paused = reduced.matches;
+const historyStats = frameHistory();
 const measureHome = measuredTitle(document.querySelector("h1"));
 const measureStop = measuredTitle(caption.querySelector("h2"));
 const measured = new Set();
@@ -73,6 +76,7 @@ function wake() {
 for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) addEventListener(type, wake);
 function setMode(next) {
   invalidate();
+  document.body.classList.remove("in-flight");
   if (isExhibit()) {
     instrument = null;
     exhibits?.leave();
@@ -89,8 +93,10 @@ function setMode(next) {
     follow = null;
   }
   mode = next;
+  $("return").textContent = mode === "ride" && route.returnTo ? route.returnLabel : "Return to tour";
   document.body.dataset.mode = mode;
   $("exhibit-nav").hidden = !isExhibit();
+  $("exhibit-nav").setAttribute("aria-label", isExhibit() ? "Explore exhibits" : "Tour flight");
   $("travel").hidden = mode === "tour" || mode === "inspect" || isExhibit();
   $("skip").hidden = true;
   $("pause").hidden = mode === "inspect";
@@ -126,6 +132,7 @@ function selectedRepo() {
   return route.repo && grid?.repos.find((r) => r.name === route.repo);
 }
 function exhibitKey() {
+  if (route.facility) return route.project + "/visit";
   const repo = selectedRepo();
   return repo ? repoKey(repo) : route.research ? labKey : floorId(route.project || route.page, route.floor);
 }
@@ -133,6 +140,7 @@ function isExhibit() {
   return mode === "wall" || mode === "exhibition";
 }
 function exit() {
+  if (mode === "ride" && route.returnTo) return push(route.returnTo);
   if (isExhibit()) return depart();
   if (mode === "inspect" && route.research) return show(route);
   if ($("rail").classList.contains("expanded")) return collapse();
@@ -143,6 +151,17 @@ function collapse() {
   $("rail").classList.remove("expanded");
   $("railToggle").setAttribute("aria-expanded", "false");
 }
+function showTourControls() {
+  const filming = flightPath.filming;
+  document.body.classList.toggle("in-flight", filming);
+  $("exhibit-nav").hidden = !filming;
+  $("skip").hidden = !filming;
+  if (!filming && !measured.has(index)) {
+    measured.add(index);
+    if (index) measureStop();
+    else measureHome();
+  }
+}
 function show(next) {
   $("scout").close();
   const prior = index;
@@ -150,7 +169,8 @@ function show(next) {
   if (reader.open) reader.close();
   if (menu.open) menu.close();
 
-  if (!next.ride) index = next.index;
+  if (next.returnTo && failed) return show(decode(next.returnTo));
+  if (!next.ride || next.returnTo) index = next.index;
   const stop = stops[index];
   collapse();
   const exhibit = next.project || next.page;
@@ -158,11 +178,6 @@ function show(next) {
   setMode(exhibit ? "wall" : next.exhibition ? "exhibition" : "tour");
   Array.from($("stops").children).forEach((b, i) => b.setAttribute("aria-current", String(index === i)));
   caption.querySelector("h2").textContent = stop.title;
-  if (!measured.has(index) && !next.ride && !isExhibit()) {
-    measured.add(index);
-    if (index) measureStop();
-    else measureHome();
-  }
   $("stop-name").textContent = String(index).padStart(2, "0") + " / " + stop.place;
   caption.querySelector("p").textContent = stop.copy ?? "";
   $("open").textContent =
@@ -182,6 +197,11 @@ function show(next) {
             $("skip").hidden = !flightPath.moving;
           },
         });
+      } else if (next.facility && !failed) {
+        instrument = facilityControls($("wall"), exhibit, (step) => {
+          exhibits?.displayStop(exhibit, step);
+          invalidate();
+        });
       } else read(exhibit, route.floor);
     }
     if (exhibits) {
@@ -194,12 +214,15 @@ function show(next) {
       setMode("ride");
       follow = world.follow({ follow: next.ride });
       $("pause").hidden = world.guidedPlayback;
-      if (["passenger", "freight", "ferry", "patrol"].includes(next.ride))
+      if (!world.guidedPlayback)
         notice(rides.find(([id]) => id === next.ride)[1]);
       flightPath.follow(follow());
     }
-  } else if (initialized && world) flightPath.visit(index, Math.abs(index - prior) === 1);
-  else flightPath.to(index, 0);
+  } else {
+    if (initialized && world) flightPath.visit(index, Math.abs(index - prior) === 1);
+    else flightPath.to(index, 0);
+    showTourControls();
+  }
   initialized = true;
 }
 function go(d) {
@@ -270,11 +293,13 @@ async function read(id, floor) {
     a.textContent = "Visit my homelab";
     body.querySelector("article")?.append(a);
   }
-  if (id === "cyberspace" && !floor && !failed) {
+  if (projects.includes(id) && !floor && !failed) {
     const link = document.createElement("a");
-    link.href = address(labKey);
+    link.href = address(id === "cyberspace" ? labKey : id + "/visit");
     link.className = "lab-entry";
-    link.textContent = "Enter research facility ↓";
+    link.textContent = id === "cyberspace"
+      ? "Enter research facility ↓"
+      : "Enter " + facilities[id].name.toLowerCase() + (rooftop(id) ? " ↑" : " ↓");
     const title = body.querySelector(".subtitle");
     if (title) title.after(link);
     else body.prepend(link);
@@ -317,24 +342,33 @@ async function enrich(extra, ids) {
   if (ids.includes("about"))
     extra.innerHTML = `<h3>Skills in use</h3><nav><a href="/city/metro/projects/cyberspace/">Three.js &amp; shaders</a><a href="/city/metro/projects/wellcheck/">Firebase &amp; React Native</a><a href="/city/metro/projects/evilduck/">Embedded interfaces</a></nav>`;
 
+  if (id === "build" && !failed)
+    extra.innerHTML = '<a class="lab-entry" href="#ride/passenger/exhibition">Ride the monorail before the exhibition →</a>';
   if (ids.includes("email"))
     extra.innerHTML =
       '<nav><a href="/city/metro/resume.html">Read résumé</a><a href="/city/metro/gajanan-lohar.pdf" download>Download PDF</a></nav>';
   if (ids.includes("credential"))
-    extra.innerHTML = `<h3>How Megacity grew</h3>
+    extra.innerHTML = `${failed ? "" : '<a class="lab-entry" href="#ride/shaft/records">Ride the Fracture lift ↓</a>'}
+ <h3>How Megacity grew</h3>
+ <a href="#github/github">Public repository updates</a>
  <ol>${[
-   ["93539ca", "The garden disk and the first five stations"],
-   ["f9c0a7c", "The southern freight route"],
-   ["922934a", "Low Quay’s road through a building"],
-   ["ce99869", "Neighborhoods along the riverbanks"],
-   ["cb14b6d", "Second Street shops and cargo handoffs"],
-   ["c02c552", "Streaming, night shifts and the workshop shuttle"],
+   ["2026-12-17", "93539ca", "The garden disk and the first five stations"],
+   ["2026-12-17", "f9c0a7c", "The southern freight route"],
+   ["2026-12-17", "922934a", "Low Quay’s road through a building"],
+   ["2026-12-17", "ce99869", "Neighborhoods along the riverbanks"],
+   ["2026-12-17", "cb14b6d", "Second Street shops and cargo handoffs"],
+   ["2026-12-17", "c02c552", "Streaming, night shifts and the workshop shuttle"],
+   ["2026-12-18", "9d19f3d", "Building out the city"],
  ]
    .map(
-     ([sha, label]) =>
-       '<li><a href="https://github.com/lanofgajanan/Cyberspace/commit/' + sha + '">' + label + "</a></li>",
+     ([date, sha, label]) =>
+       '<li><time>' + date +
+       '</time> · <a href="https://github.com/lanofgajanan/Cyberspace/commit/' + sha + '">' + label + "</a></li>",
    )
    .join("")}</ol>
+ ${failed ? "" : `<details class="journeys"><summary>From the workshop to the receiving yard</summary>
+ <p>Watch the carrier stop at two signals on its workshop run. Follow crate C27 to the ninth floor, then see an hour of construction at the same site. The crane runs on its own clock.</p>
+ <nav><a href="#ride/delivery/records">Workshop run</a><a href="#ride/cargo/records">Follow C27</a><a href="#ride/rebuild/records">Hourly rebuild</a></nav></details>`}
  <details><summary>Why the street bends</summary><p>Roads choose a grade before the houses claim a frontage. That puts the uphill door of a shop on a different street from its downstairs neighbor. Second Street connects those upper doors with footbridges.</p></details>
  <details><summary>Below the garden</summary><p>One resident refused to sell. Their block still rises through the eastern opening. Farther down, the valley has its own sky. Someone painted a moon and constellations on the underside of the garden.</p></details>
  <details><summary>Beyond the last landing</summary><p>The maintenance crew kept the upper ledges lit. Their lift still stops at an older street 902 metres below the rivers. Its cables continue into the dark. At the perimeter, something occasionally moves behind the red lines.</p></details>
@@ -352,13 +386,13 @@ function openStop() {
 }
 function flatView() {
   if (route.repo) updateExhibitNav();
-  if (route.research) {
-    route = decode(address("cyberspace"));
+  if (route.research || route.facility) {
+    route = decode(address(route.project));
     instrument = null;
     updateExhibitNav();
-    read("cyberspace", 0);
+    read(route.project, 0);
   }
-  $("wall").querySelector(".lab-entry")?.remove();
+  $("wall").querySelectorAll(".lab-entry, .journeys").forEach((node) => node.remove());
   if (mode === "exhibition") {
     $("wall").innerHTML =
       "<h2>Projects</h2><nav>" +
@@ -374,9 +408,9 @@ function updateExhibitNav() {
     $("advance").hidden = $("prior").hidden = !grid;
     return;
   }
-  if (route.research) {
+  if (route.research || route.facility) {
     $("depart").textContent = "Project";
-    $("destination").textContent = "Rebuild city";
+    $("destination").textContent = route.facility ? "Next stop" : "Rebuild city";
     $("advance").hidden = $("prior").hidden = false;
     return;
   }
@@ -409,6 +443,7 @@ function advance(dir) {
     return push(address(repoKey(items[(items.indexOf(repo) + dir + items.length) % items.length])));
   }
   if (failed && route.repo) return depart();
+  if (route.facility && instrument) return instrument.step(dir);
   if (instrument) {
     $("destination").textContent = instrument.step(dir) === 5 ? "Rebuild city" : "Next layer";
     invalidate();
@@ -426,7 +461,7 @@ function advance(dir) {
 }
 function depart() {
   if (route.repo) return push(address("github"));
-  if (route.research) return push(address("cyberspace"));
+  if (route.research || route.facility) return push(address(route.project));
   if (route.project) return push("#exhibition");
   goTo(index);
 }
@@ -514,7 +549,21 @@ $("home").onclick = (e) => {
   e.preventDefault();
   goTo(0);
 };
-$("enter").onclick = () => goTo(1);
+// React Bits Magnet, scoped to the arrow so the click target stays still.
+const enter = $("enter");
+const enterArrow = enter.querySelector("span");
+function resetArrow() {
+  enterArrow.style.translate = "";
+}
+enter.addEventListener("pointermove", (event) => {
+  if (paused || reduced.matches || event.pointerType !== "mouse") return;
+  const x = (event.offsetX / enter.clientWidth - 0.5) * 8;
+  const y = (event.offsetY / enter.clientHeight - 0.5) * 6;
+  enterArrow.style.translate = `${x}px ${y}px`;
+});
+enter.addEventListener("pointerleave", resetArrow);
+reduced.addEventListener("change", resetArrow);
+enter.onclick = () => goTo(1);
 $("projects").onclick = () => {
   push("#exhibition");
 };
@@ -550,10 +599,11 @@ $("satellite").onclick = () => {
   setMode("satellite");
   flightPath.to(index, 1.7, true);
 };
-$("return").onclick = () => goTo(index);
+$("return").onclick = exit;
 function pause(value) {
   invalidate();
   paused = value;
+  if (paused) resetArrow();
   $("pause").textContent = paused ? "▷" : "Ⅱ";
   const label = paused ? "Resume motion" : "Pause motion";
   $("pause").title = label;
@@ -589,6 +639,20 @@ function inspectCity() {
     pause,
     grid: () => grid?.root,
     stats: $("stats"),
+    historyStats,
+    diagnostics: () => ({
+      ...historyStats.report(),
+      viewport: [innerWidth, innerHeight],
+      pixelRatio: renderer.getPixelRatio(),
+      ...renderer.info.memory,
+      draws: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      pendingTiles: world.stream.pending,
+      seed: city.seed,
+      route: location.hash || "#district/welcome",
+      paused,
+      elapsed,
+    }),
   });
   setMode("inspect");
   flightPath.begin();
@@ -626,7 +690,11 @@ const input = navigation({
   blocked,
 });
 const talk = conversation({
-  context: () => ({ ...route, index, ride: mode === "ride" ? route.ride : null }),
+  context: () => ({
+    ...route, index, mode,
+    title: route.project || route.page ? titleFor(route.project || route.page) : null,
+    ride: mode === "ride" ? route.ride : null,
+  }),
   address, titleFor, push,
   canFly: () => !!world,
   fly: () => { if (mode !== "fly") $("fly").click(); },
@@ -641,6 +709,7 @@ function resize() {
   graphics?.resize();
   if (isExhibit()) exhibits?.resize();
   if (mode === "tour" || mode === "satellite") flightPath.to(index, 0, mode === "satellite");
+  if (mode === "tour") showTourControls();
 }
 addEventListener("resize", resize);
 const controls = {
@@ -650,7 +719,7 @@ const controls = {
     mode === "satellite" ? camera.position.y : mode === "inspect" ? camera.position.length() : 0,
   lockFollowPose: flightPath.follow,
   isFollowing: (fn) => follow === fn,
-  applyPreset: () => goTo(index),
+  applyPreset: () => route.returnTo ? push(route.returnTo) : goTo(index),
 };
 let previous = 0,
   sampled = 0,
@@ -662,6 +731,7 @@ function frame(now) {
   const idleView =
     paused &&
     !dirty &&
+    !scout?.settling &&
     !flightPath.moving &&
     world.stream.pending === 0 &&
     (mode === "tour" ||
@@ -676,6 +746,7 @@ function frame(now) {
     return;
   }
   dirty = false;
+  const interval = previous ? now - previous : 0;
   const dt = previous ? Math.min(0.35, (now - previous) / 1000) : 0;
   previous = now;
   if (mode === "fly") flightPath.fly(input.keys, dt);
@@ -684,11 +755,13 @@ function frame(now) {
   world.update(paused ? 0 : dt, dt);
   if (mode === "ride" && follow) flightPath.follow(follow());
   else if (mode !== "inspect") flightPath.step(dt);
+  if (mode === "tour" && !flightPath.moving && !$("skip").hidden) showTourControls();
   grid?.tick(elapsed, camera, mode === "tour" && index === 6 && !flightPath.moving, reduced.matches);
   if (mode === "inspect") inspector.step(dt);
   scout?.step(elapsed, dt, index, mode, route.ride, flightPath.moving, reduced.matches);
   exhibits.frame(dt, mode);
   renderer.render(scene, camera);
+  historyStats.record(performance.now(), interval);
   if (isExhibit()) {
     $("skip").hidden = !flightPath.moving;
     if (mode === "wall" && !flightPath.moving) exhibits.project();
@@ -777,7 +850,8 @@ start().catch((error) => {
   console.error(error);
   failed = true;
   document.body.classList.add("flat");
-  if (isExhibit()) flatView();
+  if (route.returnTo) show(route);
+  else if (isExhibit()) flatView();
   $("loading").textContent = "3D unavailable · Projects and contact still work";
   canvas.hidden = true;
   $("navigator").hidden = true;

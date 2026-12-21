@@ -1,3 +1,4 @@
+import { facilities, facility } from "./facilities.js";
 import { surveyDeck, labKey } from "./research.js";
 import * as T from "../three.js";
 import { projects, stops, floors } from "./routes.js";
@@ -238,6 +239,58 @@ function laptop(root) {
   });
   plane(unit, screen, 41, 26, 0, 16, -12.2);
 }
+// Local +Z faces the visitor. Keep new rooflines behind the reading plane.
+function landmark(id, box) {
+  if (id === "about") {
+    // A stepped run of hillside houses above the entrance.
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 27, y = 82 - 9 * Math.abs(i);
+      box(x, (y + 40) / 2, -26, 25, y - 40, 38);
+      box(x, y, -26, 27, 2, 42);
+      box(x + 7, y + 4, -33, 4, 8, 4);
+      for (let j = -1; j <= 1; j++) box(x + j * 7, y - 6, -6, 4, 6, 2);
+    }
+  } else if (id === "education") {
+    for (const side of [-1, 1]) {
+      box(side * 49, 75, -36, 38, 70, 62);
+      for (let y = 62; y <= 110; y += 12) box(side * 49, y, -36, 42, 2, 68);
+    }
+    box(0, 86, -31, 60, 10, 16);
+    box(0, 92, -31, 64, 2, 20);
+  } else if (id === "build") {
+    for (let i = 0; i < 3; i++) {
+      const x = 42 * (i - 1), height = 50 + i * 22;
+      box(x, 40 + height / 2, -36, 39, height, 60);
+      for (let j = -2; j <= 2; j++) box(x + j * 7, 40 + height / 2, -5, 1, height, 2);
+    }
+  } else if (id === "writing") {
+    // Two tiers of book spines under an overhanging reading terrace.
+    for (const y of [56, 86]) {
+      box(0, y, -31, 152, 3, 63);
+      for (let i = 0; i < 17; i++) {
+        const h = 16 + ((i * 7 + y) % 12);
+        box(i * 8 - 64, y + 1.5 + h / 2, -31, 6, h, 46);
+      }
+    }
+    box(0, 116, -31, 162, 4, 72);
+  } else if (id === "credential") {
+    for (const side of [-1, 1]) {
+      box(side * 25, 100, -26, 5, 120, 34);
+      box(side * 10, 116, -17, 1, 86, 1);
+    }
+    box(0, 160, -26, 58, 5, 38);
+    box(0, 88, -21, 38, 30, 26);
+  } else if (id === "email") {
+    box(0, 125, -27, 7, 170, 7);
+    for (let i = 0; i < 3; i++) {
+      const y = 84 + i * 36, span = 52 - 12 * i;
+      box(0, y, -27, span * 2, 3, 8);
+      for (const side of [-1, 1]) box(side * span, y + 6, -27, 4, 21, 5);
+    }
+  } else {
+    for (let j = 0; j < 5; j++) box(42 - j * 7, 53 + j * 1.1, -16, 2, 12 + j * 3, 2);
+  }
+}
 function tower(root, id) {
   const [name, ink] = facades[id],
     { box, finish } = framework(root, ink);
@@ -268,11 +321,19 @@ function tower(root, id) {
   box(0, 46, -8, 114, 13, 15);
   box(0, 54, -9, 117, 1, 16);
   box(0, -42, 6, id === "homelab" ? 238 : 163, 4, 25);
-  for (let i = -10; i <= 10; i++) box(i * 7, -37, 18, 0.38, 6, 0.38);
-  box(0, -34, 18, 145, 0.45, 0.45);
-  for (let j = 0; j < 5; j++) {
-    const x = 42 - j * 7;
-    box(x, 53 + j * 1.1, -16, 2, 12 + j * 3, 2);
+  landmark(id, box);
+  // Adjacent hillside centres are 190 m apart. Join their front terraces
+  // beyond the laptop plinth, leaving an open passage behind the rail.
+  if (["about", "homelab", "education", "build"].includes(id)) {
+    const left = id === "about" ? -81 : -95;
+    const right = id === "build" ? 81 : 95;
+    const mid = (left + right) / 2;
+    box(mid, -42, 29, right - left, 4, 21);
+    box(mid, -34, 39, right - left, 0.6, 0.6);
+    for (let x = left; x < right; x += 12) box(x, -37, 39, 0.5, 6, 0.5);
+  } else {
+    for (let i = -10; i <= 10; i++) box(i * 7, -37, 18, 0.38, 6, 0.38);
+    box(0, -34, 18, 145, 0.45, 0.45);
   }
   if (id === "homelab") {
     box(-96, -235, -16, 31, 380, 34);
@@ -423,6 +484,11 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
     surveyData,
   );
   entries.set(labKey, deck);
+  const galleries = Object.keys(facilities).map((id) => {
+    const gallery = facility(entries.get(id).root, id, facades[id][1], { framework, plane, sign }, targets);
+    entries.set(id + "/visit", gallery);
+    return gallery;
+  });
   const wall = document.getElementById("wall"),
     ray = new T.Raycaster();
   let active = null,
@@ -457,8 +523,9 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
     const local =
       !!lastRoot &&
       root.getWorldPosition(new T.Vector3()).distanceTo(lastRoot.getWorldPosition(new T.Vector3())) < 800;
-    if (id === labKey) {
-      const { eye, look } = deck.view(camera);
+    const exhibit = entries.get(id);
+    if (exhibit?.view) {
+      const { eye, look } = exhibit.view(camera);
       flight.approach(eye, look, seconds, false, local || camera.position.distanceTo(eye) < 450);
       lastRoot = root;
       return;
@@ -493,7 +560,7 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
       entries.get(active).face.visible = true;
       entries.get(active).label.scale.setScalar(1);
     }
-    if (active === labKey) deck.fold();
+    entries.get(active)?.fold?.();
     active = null;
     wall.hidden = true;
   }
@@ -513,10 +580,10 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
       h = innerHeight;
     const panel = face.userData.panel;
     const depth =
-      active === labKey ? panel.depth : camera.position.distanceTo(face.getWorldPosition(new T.Vector3()));
+      panel ? panel.depth : camera.position.distanceTo(face.getWorldPosition(new T.Vector3()));
     const pixels = (root.scale.x * h) / (2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
-    const width = active === labKey ? panel.width : Math.min(w * 0.9, 119 * pixels),
-      height = active === labKey ? panel.height : 75 * pixels;
+    const width = panel ? panel.width : Math.min(w * 0.9, 119 * pixels),
+      height = panel ? panel.height : 75 * pixels;
     if (wall.hidden || Math.abs(wall.clientWidth - width) > 1 || Math.abs(wall.clientHeight - height) > 1) {
       wall.style.width = width + "px";
       wall.style.height = height + "px";
@@ -555,8 +622,8 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
   let printing = false;
   async function prepareSign() {
     if (printing) return;
-    for (const [key, { face }] of entries) {
-      if (key === labKey || printed.has(key) || key === "github") continue;
+    for (const [key, { face, view }] of entries) {
+      if (view || printed.has(key) || key === "github") continue;
       face.getWorldPosition(point);
       if (point.distanceToSquared(camera.position) > 850 ** 2) continue;
       point.project(camera);
@@ -573,6 +640,14 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
     }
   }
   function frame(dt, mode) {
+    for (const gallery of galleries) {
+      gallery.root.getWorldPosition(point);
+      gallery.root.visible = camera.position.distanceToSquared(point) < 1500 ** 2;
+      if (gallery.root.visible && !gallery.ready) {
+        gallery.draw(0);
+        gallery.ready = true;
+      }
+    }
     deck.root.getWorldPosition(point);
     const near = camera.position.distanceToSquared(point) < 1000 ** 2;
     if (near && (mode === "fly" || mode === "wall")) deck.prepare();
@@ -637,6 +712,11 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
     zoom: () => {
       deck.zoom();
       aim(labKey, 0.94);
+    },
+    displayStop(id, step) {
+      const gallery = entries.get(id + "/visit");
+      gallery.draw(step);
+      gallery.ready = true;
     },
     reconstruct: deck.update,
     repository,

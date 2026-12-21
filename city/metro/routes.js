@@ -39,7 +39,7 @@ export const stops = [
     id: "records",
     title: "Records",
     place: "Vault",
-    copy: "Training, code and the decisions behind Megacity.",
+    copy: "Ride the Fracture lift, see my training and explore the history of Megacity.",
     pages: ["credential"],
     eye: [10494, -389, -1160],
     look: [10370, -443, -1254],
@@ -78,6 +78,10 @@ export const rides = [
   ["cargo", "Follow C27", "Factory to rooftop"],
   ["rebuild", "Rebuild", "One hour in 90 seconds"],
   ["courier", "Roof courier", "Above Second Street"],
+  ["delivery", "Workshop delivery", "Five junctions"],
+  ["road", "Low Quay", "Through lanes"],
+  ["ramp", "Upper expressway", "Ramp connection"],
+  ["arcade", "Through the arcade", "Road through a building"],
   ["coach", "Cross-city coach", "25 km by road"],
   ["passenger", "Monorail", "Line 01"],
   ["freight", "Southern Freight", "Train chase"],
@@ -96,9 +100,17 @@ export function decode(hash) {
   if (kind === "exhibition") return { index: 2, exhibition: true };
   if (kind === "project" && value === "cyberspace" && chapter === "lab")
     return { index: 2, project: value, floor: 0, research: true };
+  if (kind === "project" && projects.includes(value) && value !== "cyberspace" && chapter === "visit")
+    return { index: 2, project: value, floor: 0, facility: true };
   if (kind === "project" && projects.includes(value))
     return { index: 2, project: value, floor: floorFor(value, chapter) };
-  if (kind === "ride" && rides.some(([id]) => id === value)) return { index: 0, ride: value };
+  if (kind === "ride" && rides.some(([id]) => id === value)) {
+    if (value === "passenger" && chapter === "exhibition")
+      return { index: 2, ride: value, returnTo: "#exhibition", returnLabel: "Continue to exhibition" };
+    if (chapter === "records" && ["shaft", "cargo", "delivery", "rebuild"].includes(value))
+      return { index: 5, ride: value, returnTo: "#records/credential", returnLabel: "Back to Records" };
+    return { index: 0, ride: value };
+  }
   const index = stops.findIndex((s) => s.id === (kind === "district" ? value : kind));
   const part = kind === "district" ? chapter : value;
   const page = stops[index]?.pages?.includes(part) ? part : null;

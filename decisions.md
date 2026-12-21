@@ -7,7 +7,7 @@ Use the latest explicit owner choices first. [Live progress](progress.md) separa
 - The whole portfolio lives in the architecture. Build large landmark names visible across districts and smaller, selectable, clickable text on real surfaces. Bring the camera in cinematically, then settle nearly square to the wall with a little perspective. No reading drift or popup articles. Reflow for phones. Keep standalone case studies, shared links, keyboard access, reduced motion and recovery without WebGL.
 - A central rotating cylinder at the Foundry leads to individual facilities around the city. Designed additions include stationary internal structure, mechanical rings, raised walkways, space for new segments and a monorail through the core. Its current picker works. The through-line is future work.
 - Combine direct skippable flights with meaningful transit such as a monorail to campus or elevator to the archive. Keep collision off by default. Key material stays on the guided route and remains discoverable in free flight. Give each accessible interior a purpose.
-- Use Anime.js to time guided camera motion and Three.js to follow the route by distance. Let the lens and turn settle before arrival. Reserve the wider view and banking for skyline crossings so close approaches stay steady. [Flight controller](architecture.md#guided-camera)
+- Give each district flight its own drone shot. Use streets for low passes, wrap around towers, then rise to reveal the destination. Keep Anime.js and Three.js on the same render clock. Offer a skip during the shot and settle into a steady reading view. [Flight controller](architecture.md#guided-camera)
 - Present the project, motivation, workings, personal contribution, challenges, current state, sources and demos where supported. Ask when facts are missing. Five current floors group those questions. A proposed front/back treatment puts the result on the public face and diagrams, data cables, chronology and developer notes behind it. Screenshots on billboards, diagrams on glass and suspended models are options.
 
 ## Research facility
@@ -23,6 +23,8 @@ The owner wanted control of daily storage and entertainment. After JEE Advanced,
 Keep capacities, addresses, credentials and private configuration out of visitor content. Avoid guessing the complete migration topology. The three [homelab articles](city/content/homelab.html) and their link to Aegis are the public source. Optional visual ideas include an exploded laptop, services arranged around it and data following the migration route. Aegis remains a concept. Its homelab origin is confirmed. The final presentation in idea 49 remains open.
 
 ## Facilities after 13C
+
+**13D review build** · Open exhibits share the existing project towers. A hillside at Evil Duck and a neighboring building at Ab Kya? obstructed the lower decks, so those two sit on the roofs. Aegis and WellCheck use the space below their introductions. The displays illustrate the articles. Aegis remains a pitch, WellCheck has a flow diagram, and the street is a perspective study for the story. No application screenshots or gameplay are implied.
 
 The locations below are art direction. Preserve current routes and consult the actual map before relocating anything.
 
@@ -42,5 +44,15 @@ The locations below are art direction. Preserve current routes and consult the a
 ## Later and limits
 
 - Keep hidden exploration for later. Preserve the abandoned prototype under the lab, maintenance-wall commentary, first server room, unfinished project site and an apartment overlooking the painted sky with PC, electronics and server rack. The citywide technical evolution cable and chronological skyline also wait.
-- The existing companion is an initial version. Preserve plans for an expressive geometric guide that scouts, returns, investigates, follows in tunnels, rests and keeps a safe distance during construction. See idea 23.
+- Scout answers portfolio questions with a small local topic classifier and authored replies. Only explicit actions navigate. Browser speech is opt-in and reads the guide’s replies. The wider city soundtrack stays deferred. Preserve plans for an expressive geometric guide that scouts, returns, investigates, follows in tunnels, rests and keeps a safe distance during construction. See idea 23.
 - Keep anonymous live visitors and a text-free constellation separate from static hosting. Preserve search versus terminal, artwork dependencies, failure archives and the full editor backlog in the shared register. Audio is the final phase. Avoid reviving declined items.
+
+### Hillside and Records
+
+Keep the existing wall coordinates and join the hillside terraces. Use [documented project contributions](city/metro/resume.html) for experience. Employment history, the Academy award date and a public verification URL need confirmation. Use the existing six-landing ride as a round trip from Records. Dedicated credential landings and district construction remain for a larger pass.
+
+### Later phase limits
+
+- The monorail detour lets visitors continue to the exhibition whenever they choose. Records connects separate workshop, C27 and rebuild playbacks at their existing clocks. A shared receiving yard does not imply that C27 triggers construction.
+- The Grid labels a tower under construction when a public push and observed activity fall in the seven days ending on the snapshot date. A release takes precedence. Exclude forks and archived projects from highlights. Show no event text. Scout recognizes previously opened conversations only in memory on this page.
+- [Live visitors and stars](presence-design.md) remain a design. Inspector downloads contain local view and frame information. The private editor, service deployment and site audio remain outside this pass.

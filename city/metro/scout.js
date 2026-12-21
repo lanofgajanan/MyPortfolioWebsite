@@ -30,7 +30,7 @@ const topics = {
   aegis: ["aegis aegisos private dns linux mini pc",
     "Aegis grew out of Gajanan’s homelab. It’s a concept for a mini PC that puts personal cloud storage and private DNS in one box.",
     "The pitch includes ad blocking and remote access through a custom Linux distribution."],
-  wellcheck: ["wellcheck wellcheck hackathon app healthcare caregiver react native firebase backend",
+  wellcheck: ["wellcheck hackathon app healthcare caregiver react native firebase backend",
     "WellCheck is a 12-hour hackathon prototype. It helps families check in on older adults with daily prompts and medication reminders.",
     "Gajanan handled backend and architecture on a team of three. They used Firestore, Expo and React Native."],
   "ab-kya": ["abkya ab kya game games story friends fps",
@@ -45,7 +45,7 @@ const topics = {
   credential: ["records credentials certificate certificates certification adk agent ai",
     "Gajanan earned a Google Gen AI Academy certificate. He built an agent that retrieves information to answer questions.",
     "He used Google ADK and deployed the agent on Cloud Run."],
-  writing: ["writing articles blog notes experiments",
+  writing: ["writing articles blog notes experiments labnotes",
     "Lab Notes is where Gajanan writes about electronics and experiments.",
     "You’ll also find occasional creative writing there."],
   fly: ["fly flight flying move controls wasd pilot navigate",
@@ -58,7 +58,7 @@ const topics = {
 
 // Multinomial naive Bayes with equal priors and additive smoothing.
 // Ignore unknown words and abstain when the best two topics are tied.
-const words = (s) => s.toLowerCase().normalize("NFD").match(/[a-z0-9]+/g) || [];
+const words = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[a-z0-9]+/g) || [];
 const vocabulary = new Set();
 const model = Object.entries(topics).map(([id, [examples]]) => {
   const tokens = words(examples);
@@ -71,7 +71,9 @@ const model = Object.entries(topics).map(([id, [examples]]) => {
 });
 function classify(question) {
   // Names and generic verbs give context only when no stronger hint is present.
-  const known = words(question.replace(/well check/gi, "wellcheck")).filter((word) => vocabulary.has(word));
+  const known = words(question.replace(/well check/g, "wellcheck").replace(/lab notes/g, "labnotes")).filter((word) => vocabulary.has(word));
+  const project = known.find((w) => ["cyberspace", "aegis", "wellcheck", "evilduck", "abkya"].includes(w));
+  if (project && !known.includes("facility")) return project === "abkya" ? "ab-kya" : project;
   const named = known.filter((w) => !/^(gajanan|lohar|portfolio|made|built|work|now)$/.test(w));
   const specific = named.filter((w) => !/^(project|projects|see|visit|first|start)$/.test(w));
   const tokens = specific.length ? specific : named.length ? named : known;
@@ -86,14 +88,23 @@ function classify(question) {
 export function answer(question, route, previous) {
   const q = words(question).join(" ");
   const stop = stops[route.index];
-  const here = route.ride ? "ride" : route.research ? "lab" : route.project || route.page ||
-    (route.exhibition ? "projects" : stop.pages?.[0] || stop.id);
+  const here = route.mode === "fly" ? "fly" : route.ride ? "ride" : route.research ? "lab" :
+    route.project || route.page || (route.exhibition ? "projects" : stop.pages?.[0] || stop.id);
   if (/^(where am i|what is here|what s here|where are we|what is this place)$/.test(q)) {
+    if (route.mode === "fly") return { id: "fly", text: "You’re in free flight. Drag to look around or ask me to find a project." };
+    if (route.mode === "satellite") return { text: "You’re looking down at Megacity. Pick a district on the map to fly there." };
     const ride = rides.find(([id]) => id === route.ride);
-    return { text: ride ? "You’re on " + ride[1] + ". " + ride[2] + "." :
-      route.repo ? "You’re at the " + route.repo + " tower in the GitHub district." :
-      topics[here]?.[1] || "You’re at " + stop.title + ", " + stop.place + ". I can show you the projects.", id: topics[here] ? here : undefined };
+    if (ride) return { text: "You’re on " + ride[1] + ". " + ride[2] + "." };
+    if (route.repo) return { id: "github", text: "You’re at the " + route.repo + " tower in the GitHub district." };
+    if (!topics[here]) return { text: "You’re at " + stop.title + ", " + stop.place + ". I can show you the projects." };
+    const place = route.research ? "the Cyberspace research facility" :
+      route.exhibition ? "the project exhibition" :
+      route.project || route.page ? (route.title || here) + ", floor " + (route.floor + 1) :
+      stop.title + " in " + stop.place;
+    return { id: here, text: "You’re at " + place + ". " + topics[here][1] };
   }
+  if (/\b(resume|cv)\b/.test(q))
+    return { id: "email", text: "Open Contact to read Gajanan’s résumé or download the PDF." };
   if (/^(hi|hello|hey|help|scout|who are you|what can you do|how are you)( scout)?$/.test(q))
     return { text: "I’m Scout, your city guide. Ask me about Gajanan, pick a project or ask how to fly." };
   if (/^(thanks|thank you|bye)$/.test(q)) return { text: "Anytime. I’ll be just off your wing." };

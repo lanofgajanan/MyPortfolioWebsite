@@ -8,6 +8,7 @@ export function conversation({ context, address, titleFor, push, canFly, fly }) 
   const field = form.querySelector("input");
   const voice = dialog.querySelector("#voice");
   const speech = window.speechSynthesis;
+  const visited = new Set();
   let enabled = false, speaking, previous, latest, locationKey;
 
   function stop() {
@@ -68,7 +69,10 @@ export function conversation({ context, address, titleFor, push, canFly, fly }) 
       dialog.close();
       action();
     });
-    if (id === "fly" || id === "ride") {
+    const route = context();
+    if (route.mode === "wall" && id && (id === route.project || id === route.page || (route.research && id === "lab"))) {
+      visit("Projects", () => push("#exhibition"));
+    } else if (id === "fly" || id === "ride") {
       if (canFly()) visit(id === "fly" ? "Fly" : "Monorail", id === "fly" ? fly : () => push("#ride/passenger"));
     } else if (id === "lab" && canFly()) {
       visit("Enter lab", () => push("#project/cyberspace/lab"));
@@ -98,13 +102,19 @@ export function conversation({ context, address, titleFor, push, canFly, fly }) 
   };
   return () => {
     dialog.showModal();
-    const key = location.hash + ":" + context().index;
+    const route = context();
+    const key = route.mode === "tour" ? "tour:" + route.index : [location.hash, route.index, route.mode].join(":");
     if (locationKey !== key) {
       locationKey = key;
       log.replaceChildren();
       field.value = "";
-      reply(location.hash && location.hash !== "#welcome" ? answer("Where am I?", context()) :
-        { text: "Hi, I’m Scout. I fly with you through Megacity. Want to see what Gajanan built, or hear how he got started?" });
+      const greeting = route.mode !== "tour" || route.index ? answer("Where am I?", route) :
+        { text: "Hi, I’m Scout. I fly with you through Megacity. Want to see what Gajanan built, or hear how he got started?" };
+      if (visited.has(key)) greeting.text = route.mode === "tour" && !route.index
+        ? "Welcome back. Want to visit the exhibition or explore another district?"
+        : "Welcome back. " + greeting.text;
+      visited.add(key);
+      reply(greeting);
     }
     log.scrollTop = log.scrollHeight;
   };

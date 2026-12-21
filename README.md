@@ -28,6 +28,10 @@ The preview generates asset URLs from file contents, so a normal refresh picks u
 
 ## Check and refresh Megacity
 
+- Run `bash scripts/check-site.sh` with Node 22 and Python 3.12 or newer for the offline suites and a fresh static package. Pass a new output path to keep it at a specific location. The [check workflow](.github/workflows/check-site.yml) runs this on pull requests and main pushes.
+- In City inspector, choose a view and use **Fly from here**. Run `profile` in the terminal for first render time and recent frame intervals. Use `clear` before a measurement and **Save report** to download local JSON. The rolling window holds 300 rendered intervals, excluding hidden, modal and idle gaps. Reports count renderer resources. Use a device profiler for CPU, GPU and memory cost.
+- Compare reviewed captures with `python3 scripts/compare-views.py /path/to/references /path/to/new-shots` using Pillow. Use separate directories and matching Chrome, graphics settings and viewport. The reference directory selects the required `portfolio-*.png` views. By default more than 3% of pixels changing by over 32 levels in any RGB channel triggers review. Configure with `--fraction` and `--channel`. The comparison never promotes a reference.
+
 - Run `node tests/metro-browser.mjs` with Playwright and Chrome installed and the preview running on port 4180. Set `PREVIEW_URL` for another origin and `SHOT_DIR` for review images. The checks use reduced motion and exercise desktop and touch layouts.
 - Edit stops and rides in [routes.js](city/metro/routes.js) and reader text in [city/content](city/content/). Run `node scripts/project-pages.mjs` to rebuild case studies and `node scripts/preview-cards.mjs` to capture their share images.
 - With esbuild on your PATH, run `node scripts/sync-city.mjs ../Cyberspace` after testing the source renderer. Commit the matching generated engine and worker together. The preview needs only the files in this checkout.

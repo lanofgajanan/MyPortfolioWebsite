@@ -6,6 +6,12 @@ import { decode, link, stops, projects, rides, floors } from "../city/metro/rout
 
 for (const [i] of stops.entries()) assert.equal(decode(link(i)).index, i);
 for (const [id] of rides) assert.equal(decode("#ride/" + id).ride, id);
+for (const id of ["shaft", "delivery", "cargo", "rebuild"]) {
+  const trip = decode("#ride/" + id + "/records");
+  assert.equal(trip.index, decode("#records/credential").index);
+  assert.equal(trip.returnTo, "#records/credential");
+}
+assert.equal(decode("#ride/shaft").returnTo, undefined);
 for (const id of projects) assert.equal(decode("#project/" + id).project, id);
 assert.equal(decode("#project/unknown").index, 0);
 assert.equal(decode(address("github/MyPortfolioWebsite")).repo, "MyPortfolioWebsite");
@@ -120,3 +126,6 @@ assert.equal(tour.moving, false);
 assert.deepEqual(camera.position.toArray(), stops[5].eye);
 assert.equal(camera.zoom, 1);
 console.log("Verified Megacity links, flight pacing, interruptions, arrivals and satellite framing.");
+
+assert.equal(decode("#ride/passenger/exhibition").returnTo, "#exhibition");
+assert.equal(decode("#ride/passenger").returnTo, undefined);

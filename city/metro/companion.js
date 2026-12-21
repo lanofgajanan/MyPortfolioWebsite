@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../three.js";
 
 // The scout aims its lens independently of the outer shell. Its position
 // trails the camera during flight and settles into a clear corner on arrival.
@@ -38,10 +38,11 @@ export function companion(scene, camera, canvas, visit) {
     ray = new T.Raycaster();
   let lastInput = performance.now(),
     curious = false,
-    previousIndex = 0,
-    entered = 0,
+    previousIndex,
+    entered = -Infinity,
+    wasMoving = false,
     phase = "",
-    awake = true;
+    awake = false;
   function hover(e) {
     const pos = canvas.getBoundingClientRect();
     pointer.set((2 * (e.clientX - pos.left)) / pos.width - 1, 1 - (2 * (e.clientY - pos.top)) / pos.height);
@@ -61,21 +62,39 @@ export function companion(scene, camera, canvas, visit) {
     e.stopImmediatePropagation();
     visit();
   }, true);
-  const pos = new T.Vector3(),
-    focus = new T.Vector3(),
-    rest = new T.Vector3();
-  let active = true;
+  // Blend in the camera's frame. World-space lag can put Scout behind the
+  // lens during a fast turn, even when two adjacent frames look nearly alike.
+  let active = true, flight = 0, riding = 0, hoverScale = 0, settling = false;
   function step(t, dt, index, mode, ride, moving, reduced) {
-    const idle = (performance.now() - lastInput) / 1000;
-    if (index !== previousIndex) {
-      entered = t;
-      previousIndex = index;
-      lastInput = performance.now();
+    shell.visible = active && !["satellite", "inspect", "wall", "exhibition"].includes(mode);
+    if (!shell.visible) {
+      awake = curious = settling = false;
+      entered = -Infinity;
+      return;
     }
+    const now = performance.now();
+    if (!awake || index !== previousIndex || moving || wasMoving) lastInput = now;
+    if (moving || !awake) entered = -Infinity;
+    else if (wasMoving || index !== previousIndex) entered = t;
+    previousIndex = index;
+    wasMoving = moving;
+    const idle = (now - lastInput) / 1000;
+    // A slow city frame should not consume most of the launch or landing.
+    const delta = Math.min(dt, 0.08);
+    const snap = reduced || !awake;
+    const blend = (value, target, duration) => snap ? target :
+      value + T.MathUtils.clamp(target - value, -delta / duration, delta / duration);
+    flight = blend(flight, Number(moving), 0.55);
+    riding = blend(riding, Number(mode === "ride"), 0.75);
+    hoverScale = blend(hoverScale, Number(curious), 0.16);
+    settling = flight !== Number(moving) || riding !== Number(mode === "ride") || hoverScale !== Number(curious);
+    awake = true;
+    const cruise = T.MathUtils.smoothstep(flight, 0, 1);
+    const onboard = T.MathUtils.smoothstep(riding, 0, 1);
+    const { lerp } = T.MathUtils;
     const investigate = mode === "ride" && ["shaft", "courier", "cargo"].includes(ride);
-    const close = investigate || camera.position.y < 190;
     const safe = ride === "rebuild" && mode === "ride";
-    const returning = t - entered < 2.3 && entered > 0;
+    const returning = t - entered < 2.3;
     phase = safe
       ? "Observe"
       : moving
@@ -92,39 +111,40 @@ export function companion(scene, camera, canvas, visit) {
                   ? "Follow"
                   : "Guide";
     const doze = phase === "Standby";
-    shell.visible = active && !["satellite", "inspect", "wall", "exhibition"].includes(mode);
-    if (!shell.visible) return;
-    const distance = close ? 2.5 : moving ? 10 : 5;
-    const height = distance * Math.tan((camera.fov * Math.PI) / 360);
-    const nod = returning && !reduced ? Math.sin((t - entered) * Math.PI * 1.7) * 0.24 : 0;
-    const u = moving ? 0.17 : mode === "ride" ? -0.69 : camera.aspect < 1 ? 0.57 : 0.55;
-    const v = mode === "ride" ? -0.52 : camera.aspect < 1 ? 0.23 : -0.17;
-    pos
+    // Keep the apparent size and screen anchor independent of camera zoom.
+    const confined = mode === "ride" && ["shaft", "arcade", "atrium"].includes(ride);
+    const distance = lerp(2.5, confined ? 1.25 : safe ? 3.5 : 2.5, onboard);
+    const height = distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2)) / camera.zoom;
+    const portrait = camera.aspect < 1;
+    const u = lerp(lerp(portrait ? 0.57 : 0.55, 0.17, cruise), -0.69, onboard);
+    const v = lerp(portrait ? 0.23 : -0.17, -0.52, onboard);
+    const bob = reduced ? 0 : 1 - 0.65 * cruise;
+    shell.position
       .set(
-        (u + (!reduced ? 0.047 * Math.sin(t * 0.74) : 0)) * height * camera.aspect,
-        (v + (reduced ? 0 : 0.063 * Math.cos(t * 0.9))) * height,
+        (u + bob * 0.047 * Math.sin(t * 0.74)) * height * camera.aspect,
+        (v + bob * 0.063 * Math.cos(t * 0.9)) * height,
         -distance,
       )
       .applyQuaternion(camera.quaternion)
       .add(camera.position);
-    const lag = pos.distanceTo(shell.position);
-    if (lag > distance * 0.48 || reduced || !awake) shell.position.copy(pos);
-    else shell.position.lerp(pos, 1 - Math.exp(-dt * 7));
-    awake = true;
     shell.quaternion.copy(camera.quaternion);
-    const size = height * 0.085 * (camera.aspect < 1 ? 0.79 : 1);
-    shell.scale.setScalar(size * (curious ? 1.28 : 1));
+    const size = height * 0.085 * (portrait ? 0.79 : 1);
+    shell.scale.setScalar(size * (1 + 0.28 * hoverScale));
+    const nod = returning && !reduced ? Math.sin((t - entered) * Math.PI * 1.7) * 0.24 * (1 - cruise) : 0;
     core.rotation.set(doze ? 0.91 : nod - pointer.y * 0.24, investigate ? -0.9 : pointer.x * 0.4, 0);
     const energy = doze ? 0.24 : curious ? 1.3 : 0.93;
     bright.color.setHex(safe ? 0xff6452 : curious ? 0xfaffff : 0xffaa58).multiplyScalar(energy);
     lens.scale.y = doze ? 0.18 : 1;
     wings.forEach((o, i) => {
-      o.position.y = doze ? 0.32 : moving ? 0.65 : reduced ? 0.49 : 0.49 + 0.047 * Math.sin(t * 2 + i);
-      o.rotation.x = moving ? -1.12 : doze ? 0.8 : reduced ? 0 : 0.22 * Math.sin(i + t * 1.7);
+      o.position.y = doze ? 0.32 : lerp(reduced ? 0.49 : 0.49 + 0.047 * Math.sin(t * 2 + i), 0.65, cruise);
+      o.rotation.x = doze ? 0.8 : lerp(reduced ? 0 : 0.22 * Math.sin(i + t * 1.7), -1.12, cruise);
     });
   }
   return {
     step,
+    get settling() {
+      return settling;
+    },
     get state() {
       return phase;
     },
