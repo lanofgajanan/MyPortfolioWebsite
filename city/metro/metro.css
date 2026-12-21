@@ -269,6 +269,13 @@ button.primary,
 button.primary:hover {
   background: #fff;
 }
+#enter span {
+  pointer-events: none;
+  transition: translate 260ms ease-out;
+}
+#enter:hover span {
+  transition-duration: 110ms;
+}
 .address {
   margin-top: 14px;
   color: var(--muted);
@@ -361,8 +368,18 @@ body[data-mode]:not([data-mode="tour"]) :is(#rail, footer),
 body:is([data-mode="ride"], [data-mode="fly"]) #navigator {
   display: none;
 }
-body[data-mode]:not([data-mode="tour"]) #shade {
+body[data-mode]:not([data-mode="tour"]) #shade,
+.in-flight #shade {
   opacity: 0.2;
+}
+#intro,
+#caption {
+  transition: opacity 0.38s;
+}
+.in-flight :is(#intro, #caption, .measurement, footer) {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
 }
 body[data-mode="satellite"] #navigator {
   display: block;

@@ -45,6 +45,10 @@ try {
   await page.tap("#ask-scout");
   assert.match(await chat.innerText(), /lanofgajanan@gmail.com/);
   assert.ok(await chat.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await page.keyboard.press("Escape");
+  await page.tap("#home");
+  await page.tap("#ask-scout");
+  assert.match(await chat.innerText(), /Welcome back/);
   assert.deepEqual(errors, []);
   console.log("Verified Scout picking, follow-ups, simulated speech, free flight and phone navigation.");
 } finally {

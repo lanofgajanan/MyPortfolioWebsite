@@ -20,4 +20,8 @@ assert.match(answer("where am i", decode("#ride/ferry")).text, /River ferry/);
 assert.equal(answer("where am i", decode("#project/cyberspace/lab")).id, "lab");
 assert.match(answer("Tell me more", home, "wellcheck").text, /Firestore/);
 assert.match(answer("Tell me more", decode("#project/aegis")).text, /Linux/);
+assert.match(answer("Where am I?", { ...home, mode: "fly" }).text, /free flight/);
+assert.match(answer("Where am I?", decode("#project/cyberspace/3")).text, /floor 3/);
+assert.match(answer("Where is his résumé?", home).text, /PDF/);
+assert.equal(answer("Show me lab notes", home).id, "writing");
 console.log("Verified Scout topics, follow-ups, district context and unknown questions.");

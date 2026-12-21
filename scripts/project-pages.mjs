@@ -47,7 +47,8 @@ for (const [id, [title, tech, why, work, challenge, state]] of Object.entries(pr
   const links = source.match(/<nav>[\s\S]*?<\/nav>/)?.[0] ?? "";
   const folder = new URL("../city/metro/projects/" + id + "/", import.meta.url);
   await mkdir(folder, { recursive: true });
-  const url = "https://lanofgajanan.pp.ua/city/metro/projects/" + id + "/";
+  const url = `https://gajanan.dev/city/metro/projects/${id}/`;
+  const image = `${url}preview.jpg`;
   await writeFile(
     new URL("index.html", folder),
     `<!doctype html>
@@ -55,7 +56,8 @@ for (const [id, [title, tech, why, work, challenge, state]] of Object.entries(pr
 <title>${name} · Gajanan Lohar</title><meta name="description" content="${why}">
 <link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:type" content="article">
 <meta property="og:title" content="${name} · ${title}"><meta property="og:description" content="${why}">
-<meta property="og:image" content="${url}preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${image}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image}">
 <link rel="stylesheet" href="../../metro.css"><link rel="stylesheet" href="../article.css">
 </head><body>
 <article>

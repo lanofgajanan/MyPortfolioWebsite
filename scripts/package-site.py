@@ -1,5 +1,6 @@
 """Validate the static portfolio and assemble a fresh directory for review."""
 import argparse
+import json
 from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
@@ -12,7 +13,7 @@ from preview import ROOT, homepage
 
 PUBLIC = ("index.html", "404.html", "robots.txt", "sitemap.xml", "policies.css",
           "city", "aegis", "privacy", "terms")
-ORIGIN = "https://lanofgajanan.pp.ua/"
+ORIGIN = "https://gajanan.dev/"
 
 
 class References(HTMLParser):
@@ -27,6 +28,25 @@ class References(HTMLParser):
                 resolved = urlsplit(urljoin(ORIGIN + self.path, value))
                 if resolved.netloc == urlsplit(ORIGIN).netloc:
                     self.links.add(resolved.path.lstrip("/") + ("index.html" if resolved.path.endswith("/") else ""))
+
+
+def check_imports(dest):
+    """Check the generated page against the files that would actually ship."""
+    page = (dest / "index.html").read_text()
+    tag = re.search(r'<script type="importmap">(.*?)</script>', page, re.S)
+    if not tag:
+        raise ValueError("Missing import map in staged homepage")
+    imports = json.loads(tag[1])["imports"]
+    expected = {}
+    for path in (dest / "city").rglob("*.js"):
+        url = "/" + path.relative_to(dest).as_posix()
+        expected[url] = url + "?v=" + sha256(path.read_bytes()).hexdigest()[:16]
+    expected["three"] = expected["/city/three.js"]
+    mismatch = sorted(key for key in expected.keys() | imports.keys()
+                      if imports.get(key) != expected.get(key))
+    if mismatch:
+        raise ValueError(f"Missing or stale staged imports: {mismatch}")
+    return len(expected)
 
 
 def package(dest):
@@ -45,12 +65,20 @@ def package(dest):
                      "city/legacy.html", "city/metro/engine/index.js", "city/metro/engine/megacity-worker.js",
                      "city/metro/grid.json", "city/metro/boundary.jpg", "city/metro/resume.html",
                      "city/metro/gajanan-lohar.pdf", "city/metro/skyline.jpg", "city/metro/projects/index.html"))
-    for project in ("cyberspace", "evilduck", "wellcheck", "aegis", "ab-kya"):
+    projects = ("cyberspace", "evilduck", "wellcheck", "aegis", "ab-kya")
+    for article in (*projects, "about", "homelab", "education", "build", "writing", "credential",
+                    "email", "interface", "welcome", "not-found", "aegis-site"):
+        required.add(f"city/content/{article}.html")
+    for project in projects:
         for item in ("index.html", "preview.jpg"):
             required.add(f"city/metro/projects/{project}/{item}")
 
     for name, path in files.items():
-        if name.endswith(".html") and not name.startswith("city/content/"):
+        if name.startswith("city/metro/") and name.endswith(".js") and "/engine/" not in name:
+            # Local static imports and lazy imports in the authored Metro modules.
+            for spec in re.findall(r"""(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}/[^"']+)["']""", path.read_text()):
+                required.add(urlsplit(urljoin(ORIGIN + name, spec)).path.lstrip("/"))
+        if name.endswith(".html"):
             refs = References(name)
             refs.feed(path.read_text())
             required.update(refs.links)
@@ -73,7 +101,8 @@ def package(dest):
             target.write_bytes(homepage())
         else:
             shutil.copyfile(source, target)
-    print(f"Checked and staged {len(files)} files with engine {version} at {dest}")
+    count = check_imports(dest)
+    print(f"Checked and staged {len(files)} files and {count} imports with engine {version} at {dest}")
 
 
 if __name__ == "__main__":

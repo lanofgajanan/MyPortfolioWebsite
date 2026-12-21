@@ -7,7 +7,10 @@ async function loadFragment(name) {
   for (const node of template.content.querySelectorAll('[src],[href]')) {
     for (const attr of ['src','href']) {
       const value = node.getAttribute(attr);
-      if (value && !value.startsWith('#')) node.setAttribute(attr, new URL(value,url).href);
+      // Shared article links address Megacity, even when read in Legacy City.
+      if (attr === 'href' && /^#(about-me|records|project|exhibition)(\/|$)/.test(value))
+        node.setAttribute(attr, '/' + value);
+      else if (value && !value.startsWith('#')) node.setAttribute(attr, new URL(value,url).href);
     }
   }
   return template.content;

@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../three.js";
 
 const ink = {
   JavaScript: 0xffbb73,
@@ -58,6 +58,15 @@ function summary(repo) {
     .filter(Boolean)
     .join(" · ");
 }
+// A teaser describes the tower, never a claim about an unreleased product.
+export function milestone(repo, updated) {
+  if (repo.archived || repo.fork) return "";
+  const recent = (day) => day && day <= updated && Date.parse(updated) - Date.parse(day) < 7 * 86400000;
+  if (recent(repo.release)) return "New release";
+  if (recent(repo.pushed) && repo.days.some(recent)) return "Under construction";
+  return "";
+}
+
 export function repositoryWall(host, data, name) {
   const repo = data?.repos.find((r) => r.name === name);
   const heading = document.createElement("h2");
@@ -70,6 +79,19 @@ export function repositoryWall(host, data, name) {
         "."
       : "The activity snapshot is unavailable.";
     host.append(heading, note, link("GitHub profile ↗", profile));
+    const highlights = (data?.repos ?? []).filter((r) => milestone(r, data.updated));
+    if (highlights.length) {
+      const news = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = "This week in the Grid · " + data.updated;
+      news.append(title);
+      for (const r of highlights) {
+        const row = document.createElement("p");
+        row.append(link(r.name, "#repo/" + r.name), " · " + milestone(r, data.updated));
+        news.append(row);
+      }
+      host.append(news);
+    }
     const list = document.createElement("ul");
     list.className = "repos";
     for (const r of data?.repos ?? []) {
@@ -111,6 +133,9 @@ export function repositoryWall(host, data, name) {
   text.append(info, dates);
   stats.append(history, text);
   links.append(link("View on GitHub ↗", profile + encodeURIComponent(repo.name)));
+  if (repo.release) links.append(link("Releases ↗", profile + encodeURIComponent(repo.name) + "/releases"));
+  const news = milestone(repo, data.updated);
+  if (news) label.textContent += " · " + news;
   const project = projectLinks.get(repo.name);
   if (project) links.append(link("Visit project →", "#project/" + project));
   article.append(label, heading, stats, links);
@@ -257,7 +282,7 @@ export function repositoryGrid(scene, data, exhibits) {
         c.font = "32px sans-serif";
         c.fillStyle = accent(repo);
         c.fillText(summary(repo), 351, 260, 386);
-        c.fillText(data.updated, 351, 321);
+        c.fillText(milestone(repo, data.updated) || data.updated, 351, 321, 386);
         c.fillText("Explore  ↗", 44, 435);
       },
       [body, cap, beacon].filter(Boolean),

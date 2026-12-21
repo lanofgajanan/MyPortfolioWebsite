@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary meta -->
-    <title>Gajanan Lohar — Portfolio &amp; System Archive | lanofgajanan.pp.ua</title>
+    <title>Gajanan Lohar — Portfolio &amp; System Archive | gajanan.dev</title>
     <meta name="description" content="Fly through Megacity to explore Gajanan Lohar’s software, electronics and writing." />
     <meta name="author" content="Gajanan Lohar" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#09090b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="canonical" href="https://lanofgajanan.pp.ua/" />
+    <link rel="canonical" href="https://gajanan.dev/" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2309090b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2334d399' stroke-width='2.5'/%3E%3C/svg%3E" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="lanofgajanan.pp.ua" />
+    <meta property="og:site_name" content="gajanan.dev" />
     <meta property="og:title" content="Gajanan Lohar — Portfolio &amp; System Archive" />
     <meta property="og:description" content="Fly through Megacity to explore Gajanan Lohar’s software, electronics and writing." />
-    <meta property="og:url" content="https://lanofgajanan.pp.ua/" />
+    <meta property="og:url" content="https://gajanan.dev/" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -33,26 +33,26 @@
       "@graph": [
         {
           "@type": "Person",
-          "@id": "https://lanofgajanan.pp.ua/#person",
+          "@id": "https://gajanan.dev/#person",
           "name": "Gajanan Lohar",
-          "url": "https://lanofgajanan.pp.ua/",
+          "url": "https://gajanan.dev/",
           "jobTitle": "Software Engineer",
           "description": "Software engineer & builder shaping fast, human-scale software.",
           "knowsAbout": ["Software Engineering", "Product Development", "Self-Hosted Infrastructure", "Private Cloud", "Cyberpunk UI"]
         },
         {
           "@type": "WebSite",
-          "@id": "https://lanofgajanan.pp.ua/#website",
-          "url": "https://lanofgajanan.pp.ua/",
+          "@id": "https://gajanan.dev/#website",
+          "url": "https://gajanan.dev/",
           "name": "Gajanan Lohar Portfolio",
-          "publisher": { "@id": "https://lanofgajanan.pp.ua/#person" }
+          "publisher": { "@id": "https://gajanan.dev/#person" }
         }
       ]
     }
     </script>
     <script>if (['#aegis', '#projects/aegis', '#/aegis', '#/projects/aegis'].includes(location.hash.toLowerCase())) location.replace('/aegis/')</script>
-    <meta property="og:image" content="https://lanofgajanan.pp.ua/city/metro/skyline.jpg">
-    <meta name="twitter:image" content="https://lanofgajanan.pp.ua/city/metro/skyline.jpg">
+    <meta property="og:image" content="https://gajanan.dev/city/metro/skyline.jpg">
+    <meta name="twitter:image" content="https://gajanan.dev/city/metro/skyline.jpg">
     <script type="importmap">{"imports":{"three":"/city/three.js"}}</script>
     <link rel="stylesheet" href="/city/metro/exhibits.css">
     <link rel="stylesheet" href="/city/metro/metro.css">
@@ -129,6 +129,7 @@
         <div class="inspector-head"><strong>City inspector</strong><button id="dismiss-tools" aria-label="Close inspector">×</button></div>
         <div class="inspector-body">
           <label for="inspect-stop">View from</label><select id="inspect-stop"></select>
+          <div class="row"><button id="launch-view">Fly from here</button><button id="save-view">Save report</button></div>
           <fieldset><legend>City layers</legend><div id="layers"></div></fieldset>
           <label for="separation">Layer separation <output id="amount">0%</output></label>
           <input id="separation" type="range" min="0" max="100" value="0">
