@@ -1,5 +1,7 @@
 # Megacity portfolio
 
+[Current handoff](progress.md) · [Phase 13C](#phase-13c) · [Design decisions](decisions.md) · [Code map](architecture.md)
+
 ## Design direction
 
 The visitor arrives at the edge of the garden district. Set the name and the two main actions on the left and give the towers the right side of the frame. Aim through the gap between the towers. Keep the camera low enough to see the different levels. When the visitor moves, the entrance folds into a stop caption.
@@ -96,4 +98,16 @@ Keep hidden discoveries and the citywide technical evolution journey for later. 
 - Camera movement can be skipped. Approaching in free flight prints copy on the physical signs. Click one to align the camera, select text and activate links. The shader lab and settings still use their own controls.
 - Local checks covered the Chrome tour with reduced motion, pointer selection with motion on, touch emulation, missing content, fallback without WebGL, Legacy City and direct floor addresses. The static package contains 101 files. Physical devices and a published deployment were outside this pass.
 
-**Next review** · Check the cylinder, reading distance and chapter pacing before designing the bespoke Cyberspace interior. The current facades share structural modules. The functioning exhibition monorail, unique interiors and guided transit connections are still ahead.
+**13A/B review points** · Check the cylinder, reading distance and chapter pacing. The current facades share structural modules. The functioning exhibition monorail, unique interiors and guided transit connections are still ahead.
+
+
+### Phase 13C
+
+**Next build** · A visitor can follow the project route from the rotating cylinder into a recognizable Cyberspace research facility, inspect a miniature of the city they just crossed and leave by the guided route or free flight. Keep article text on physical surfaces. [Creative direction](decisions.md#research-facility) · [Relevant code](architecture.md#phase-13c)
+
+- Build an open, navigable interior at the existing landmark. Give the visitor an obvious entrance, stable reading angles, skippable camera travel and a clear return. Preserve the five existing project links and exhibition selection.
+- Explain how geography, streets, plots, railway, districts and rendering combine. Give visitors control over the reconstruction. Reuse the current city's data. Clearly distinguish illustrative layers from measured geometry. Keep the miniature bounded, with no recursive city generation or duplicate full renderer.
+- Connect the existing inspector and shader experiments where meaningful. Preserve their current access, avoid changing the outer city's settings and keep expensive work off the opening path. A smaller replica of the facility itself is optional.
+- Verify links, entry, exit, repeat visits, camera clearance, free-flight discovery, keyboard, touch, reduced motion, content fallback and the existing tour. Check a narrow phone and landscape. Run relevant automated checks and stage the static package. Provide a local interactive link, useful camera stops, a before/after comparison and remaining caveats. Pause for review before 13D.
+
+Keep the standalone city generator, hidden exploration and technical evolution timeline deferred. Audio remains last.
