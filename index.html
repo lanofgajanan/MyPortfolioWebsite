@@ -74,6 +74,7 @@
           <svg width="43" height="34" viewBox="0 0 46 34" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M31 4H14L3 29h17l6-13H15M37 4 26 29h17"/></svg>
         </a>
         <nav id="commands" aria-label="Explore Megacity">
+          <button id="ask-scout" aria-haspopup="dialog">Scout</button>
           <button id="rides">Rides</button><button id="fly">Fly</button>
           <button id="pause" title="Pause motion" aria-label="Pause motion">Ⅱ</button>
           <button id="console" aria-label="Settings and terminal" title="Settings and terminal">&gt;_</button>
@@ -105,6 +106,23 @@
       <footer><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button id="freelance">Freelance enquiries</button><span id="loading" role="status">Surveying Megacity…</span></footer>
       <output id="notice" role="status"></output>
       <pre id="stats" hidden></pre>
+      <dialog id="scout" aria-labelledby="scout-title">
+        <div class="scout-head">
+          <svg viewBox="-32 -32 64 64" width="48" height="48" aria-hidden="true" fill="#093a42" stroke="currentColor">
+            <path d="M0 -18 18 0 0 18 -18 0Z M5 -14 24 -24 14 -5Z M14 5 24 24 5 14Z M-5 14 -24 24 -14 5Z M-14 -5 -24 -24 -5 -14Z"/>
+            <circle r="9" fill="#081a24"/><circle r="5" fill="var(--copper)" stroke="none"/>
+          </svg>
+          <strong id="scout-title">Scout</strong>
+          <button id="voice" aria-pressed="false">Voice off</button>
+          <button id="end-chat" aria-label="Close conversation">×</button>
+        </div>
+        <div id="conversation" role="log" aria-label="Conversation with Scout" tabindex="0"></div>
+        <div id="suggestions"></div>
+        <form id="ask">
+          <input aria-label="Ask Scout" placeholder="Ask about the city or Gajanan…" maxlength="240" autocomplete="off" autofocus>
+          <button aria-label="Send question">↑</button>
+        </form>
+      </dialog>
       <dialog id="reader"><button class="close" autofocus>Close ×</button><div id="article"></div></dialog>
       <dialog id="menu" aria-labelledby="menu-title"><div id="choices"></div><button class="close">Close ×</button></dialog>
       <aside id="tools" aria-label="City inspector" hidden>

@@ -1,3 +1,4 @@
+import { surveyDeck, labKey } from "./research.js";
 import * as T from "../three.js";
 import { projects, stops, floors } from "./routes.js";
 
@@ -24,6 +25,7 @@ export const facades = {
 export const titleFor = (id) => facades[id][0];
 export function address(key) {
   const [id, floor] = key.split("/");
+  if (id === "github" && floor) return "#repo/" + floor;
   if (floor) return address(id) + "/" + floor;
   if (projects.includes(id)) return "#project/" + id;
   return "#" + stops.find((s) => s.pages?.includes(id)).id + "/" + id;
@@ -149,8 +151,11 @@ function billboard(id, i) {
     for (let j = 0; j < 66; j++) c.fillRect(255 + j * 16, 509, 3, j % 5 ? 9 : 23);
   });
 }
-function sign(title, ink) {
-  return surface(1536, 136, (c, w, h) => {
+function sign(title, ink, scale = 1) {
+  const w = 1536,
+    h = 136;
+  return surface(w * scale, h * scale, (c) => {
+    c.scale(scale, scale);
     c.fillStyle = "#06121b";
     c.fillRect(0, 0, w, h);
     c.fillStyle = ink;
@@ -354,7 +359,7 @@ function cylinder(root) {
   return { faces, rotary, arc };
 }
 
-export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
+export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, surveyData) {
   const group = new T.Group();
   scene.add(group);
   function anchor([x, y, z, angle]) {
@@ -411,21 +416,58 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
       targets.push(panel, label);
     }
   }
+  const deck = surveyDeck(
+    entries.get("cyberspace").root,
+    { framework, plane, sign, surface },
+    targets,
+    surveyData,
+  );
+  entries.set(labKey, deck);
   const wall = document.getElementById("wall"),
     ray = new T.Raycaster();
   let active = null,
     goal = 0,
     lastRoot;
   const toWorld = (g, x, y, z) => g.localToWorld(new T.Vector3(x, y, z));
+  function repository(root, key, title, ink, paint, parts) {
+    const face = plane(
+      root,
+      surface(384, 240, (c) => {
+        c.scale(0.5, 0.5);
+        paint(c);
+      }),
+      122,
+      78,
+      0,
+      0,
+      0,
+    );
+    const label = plane(root, sign(title, ink, 0.5), 116, 10, 0, 46, 0);
+    for (const part of [face, label, ...parts]) {
+      part.userData.id = key;
+      targets.push(part);
+    }
+    root.userData.repository = true;
+    entries.set(key, { root, face, label, ink });
+    printed.add(key);
+    return label;
+  }
   function aim(id, seconds) {
     const root = id ? entries.get(id).root : hub;
     const local =
       !!lastRoot &&
       root.getWorldPosition(new T.Vector3()).distanceTo(lastRoot.getWorldPosition(new T.Vector3())) < 800;
+    if (id === labKey) {
+      const { eye, look } = deck.view(camera);
+      flight.approach(eye, look, seconds, false, local || camera.position.distanceTo(eye) < 450);
+      lastRoot = root;
+      return;
+    }
     const f = 2 * Math.tan((camera.fov * Math.PI) / 360);
     const h = innerHeight,
       room = id ? (camera.aspect < 1 ? 0.68 : Math.min(0.555, Math.max(0.4, 1 - 169 / h))) : 0.7;
-    const distance = id ? 78 / room / f : radiusForView(f, camera.aspect, room);
+    const repo = root.userData.repository;
+    const distance = repo ? 140 / f : id ? 78 / room / f : radiusForView(f, camera.aspect, room);
     const offset =
       id === "homelab" ? -T.MathUtils.clamp((camera.aspect * distance * f - 152) * 0.48, 0, 31) : 0;
     const look = toWorld(root, offset, 0, 0);
@@ -434,7 +476,8 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
       const factor = Math.min(1, (camera.aspect * distance * f) / 120);
       entries.get(id).label.scale.set(factor, Math.max(0.56, factor), 1);
     }
-    flight.approach(eye, look, seconds, false, local);
+    const roofHop = repo || lastRoot?.userData.repository;
+    flight.approach(eye, look, seconds, false, local, roofHop && camera.position.distanceTo(eye) < 1100);
     lastRoot = root;
   }
   function radiusForView(f, aspect, room) {
@@ -450,13 +493,14 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
       entries.get(active).face.visible = true;
       entries.get(active).label.scale.setScalar(1);
     }
+    if (active === labKey) deck.fold();
     active = null;
     wall.hidden = true;
   }
   function enter(id, seconds) {
     leave();
     active = id;
-    if (id) wall.style.setProperty("--ink", facades[id.split("/")[0]][1]);
+    if (id) wall.style.setProperty("--ink", entries.get(id).ink ?? facades[id.split("/")[0]][1]);
     aim(id, seconds);
   }
   // CSS and the mesh share a coordinate frame. Keep type at native resolution
@@ -464,27 +508,29 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
   const viewport = new T.Matrix4(),
     mapping = new T.Matrix4();
   function project() {
-    const { face } = entries.get(active);
+    const { face, root } = entries.get(active);
     const w = innerWidth,
       h = innerHeight;
-    const depth = camera.position.distanceTo(face.getWorldPosition(new T.Vector3()));
-    const pixels = h / (2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
-    const width = Math.min(w * 0.9, 119 * pixels),
-      height = 75 * pixels;
+    const panel = face.userData.panel;
+    const depth =
+      active === labKey ? panel.depth : camera.position.distanceTo(face.getWorldPosition(new T.Vector3()));
+    const pixels = (root.scale.x * h) / (2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
+    const width = active === labKey ? panel.width : Math.min(w * 0.9, 119 * pixels),
+      height = active === labKey ? panel.height : 75 * pixels;
     if (wall.hidden || Math.abs(wall.clientWidth - width) > 1 || Math.abs(wall.clientHeight - height) > 1) {
       wall.style.width = width + "px";
       wall.style.height = height + "px";
     }
     viewport.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1);
     mapping.set(
-      1 / pixels,
+      1 / pixels / face.scale.x,
       0,
       0,
-      -width / (2 * pixels),
+      -width / (2 * pixels * face.scale.x),
       0,
-      -1 / pixels,
+      -1 / pixels / face.scale.y,
       0,
-      height / (2 * pixels),
+      height / (2 * pixels * face.scale.y),
       0,
       0,
       1,
@@ -510,7 +556,7 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
   async function prepareSign() {
     if (printing) return;
     for (const [key, { face }] of entries) {
-      if (printed.has(key) || key === "github") continue;
+      if (key === labKey || printed.has(key) || key === "github") continue;
       face.getWorldPosition(point);
       if (point.distanceToSquared(camera.position) > 850 ** 2) continue;
       point.project(camera);
@@ -527,9 +573,13 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
     }
   }
   function frame(dt, mode) {
+    deck.root.getWorldPosition(point);
+    const near = camera.position.distanceToSquared(point) < 1000 ** 2;
+    if (near && (mode === "fly" || mode === "wall")) deck.prepare();
+    deck.distance(near);
     if (mode === "fly") prepareSign();
     const reading = mode === "wall" && active && !flight.moving;
-    if (active) entries.get(active).face.visible = !reading;
+    if (active) entries.get(active).face.visible = active !== labKey && !reading;
     if (!reading) wall.hidden = true;
     group.visible = mode !== "inspect";
     const diff = goal - ring.rotary.rotation.y;
@@ -541,7 +591,7 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
   function print(key, article) {
     const entry = entries.get(key);
     const heading = article?.querySelector("h2");
-    if (!entry || !heading) return;
+    if (!entry || !heading || key === "github") return;
     const text = [...article.querySelectorAll("p:not(.subtitle)")].map((p) => p.textContent).join(" ");
     if (!text) return;
     printed.add(key);
@@ -577,10 +627,19 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy) {
   function pick(e) {
     const mouse = new T.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     ray.setFromCamera(mouse, camera);
-    const hit = ray.intersectObjects(targets, false)[0];
+    const hit = ray.intersectObjects(targets, false).find(({ object }) => {
+      for (let node = object; node; node = node.parent) if (!node.visible) return false;
+      return true;
+    });
     if (hit && hit.distance < 1800) choose(hit.object.userData.id);
   }
   return {
+    zoom: () => {
+      deck.zoom();
+      aim(labKey, 0.94);
+    },
+    reconstruct: deck.update,
+    repository,
     enter,
     leave,
     turn,

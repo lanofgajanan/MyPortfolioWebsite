@@ -8,6 +8,10 @@ for (const [i] of stops.entries()) assert.equal(decode(link(i)).index, i);
 for (const [id] of rides) assert.equal(decode("#ride/" + id).ride, id);
 for (const id of projects) assert.equal(decode("#project/" + id).project, id);
 assert.equal(decode("#project/unknown").index, 0);
+assert.equal(decode(address("github/MyPortfolioWebsite")).repo, "MyPortfolioWebsite");
+assert.equal(decode("#repo/invalid%20path").repo, undefined);
+assert.equal(decode(address("cyberspace/lab")).research, true);
+assert.equal(decode("#project/aegis/lab").research, undefined);
 
 for (const id of Object.keys(facades)) {
   for (let i = 0; i < floors(id); i++) {
@@ -32,11 +36,24 @@ for (const [w, h] of [
   tour.to(0, 0);
   for (const [index, stop] of stops.entries()) {
     tour.to(index, 1);
+    const previous = camera.quaternion.clone();
+    const point = camera.position.clone();
+    let distance = 0;
+    let middle = 0;
     for (let i = 0; i <= 60; i++) {
       tour.step(1 / 60);
       assert.ok(camera.position.toArray().every(Number.isFinite));
       assert.ok(Math.abs(camera.quaternion.length() - 1) < 1e-6);
+      // The old look-ahead blend could flip over 100° between Archive and Contact.
+      assert.ok(previous.angleTo(camera.quaternion) < 0.15, stop.id + " sudden turn");
+      previous.copy(camera.quaternion);
+      const delta = point.distanceTo(camera.position);
+      distance += delta;
+      if (i >= 24 && i < 36) middle += delta;
+      point.copy(camera.position);
     }
+    if (index) assert.ok(middle < distance * 0.31, stop.id + " mid-flight rush");
+    assert.equal(camera.zoom, 1);
     if (index || w >= h) assert.deepEqual(camera.position.toArray(), stop.eye);
     assert.equal(tour.moving, false);
   }
@@ -69,4 +86,37 @@ for (const [w, h] of [
   tour.to(2);
   assert.deepEqual(camera.position.toArray(), stops[2].eye);
 }
-console.log("Verified all Megacity links, flight endpoints and satellite markers at five viewport ratios.");
+
+const camera = new PerspectiveCamera(56, 1.5, 0.15, 160000);
+const reduced = { matches: false };
+const tour = flight(camera, reduced);
+tour.to(0, 0);
+tour.visit(1, true);
+tour.step(1);
+assert.ok(camera.zoom < 1);
+const pose = camera.clone();
+tour.begin();
+assert.equal(camera.zoom, 1);
+assert.equal(tour.moving, false);
+tour.to(0, 0);
+tour.visit(1, true);
+for (let i = 0; i < 60; i++) tour.step(1 / 60);
+assert.ok(camera.position.distanceTo(pose.position) < 1e-6);
+assert.ok(camera.quaternion.angleTo(pose.quaternion) < 1e-6);
+tour.visit(4, false);
+tour.step(0);
+assert.ok(camera.position.distanceTo(pose.position) < 1e-6);
+assert.ok(camera.quaternion.angleTo(pose.quaternion) < 1e-6);
+assert.ok(Math.abs(camera.zoom - pose.zoom) < 1e-6);
+tour.skip();
+assert.deepEqual(camera.position.toArray(), stops[4].eye);
+assert.equal(camera.zoom, 1);
+tour.visit(5, true);
+tour.step(2.6);
+assert.ok(tour.moving);
+reduced.matches = true;
+tour.step(1 / 60);
+assert.equal(tour.moving, false);
+assert.deepEqual(camera.position.toArray(), stops[5].eye);
+assert.equal(camera.zoom, 1);
+console.log("Verified Megacity links, flight pacing, interruptions, arrivals and satellite framing.");

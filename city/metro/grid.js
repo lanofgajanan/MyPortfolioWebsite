@@ -20,24 +20,103 @@ export function parcel({ plot, days, release, fork, archived }) {
     active: !archived && count > 0,
   };
 }
-function sign(text, color = "#94fff0") {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 80;
-  const ctx = canvas.getContext("2d");
-  ctx.font = "bold 42px monospace";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#031722";
-  ctx.fillRect(0, 0, 512, 80);
-  ctx.fillStyle = color;
-  ctx.fillText(text, 256, 39, 480);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  const label = new T.Sprite(new T.SpriteMaterial({ map }));
-  label.scale.set(92, 14, 1);
-  return label;
+const projectLinks = new Map([
+  ["Cyberspace", "cyberspace"],
+  ["EvilDuck", "evilduck"],
+  ["AegisOS", "aegis"],
+]);
+const profile = "https://github.com/lanofgajanan/";
+export const repoKey = (repo) => "github/" + repo.name;
+const number = (repo) => String(repo.plot + 1).padStart(2, "0");
+const tone = (repo) => (repo.archived ? 0x8293a7 : (ink[repo.language] ?? 0x83e5d7));
+const accent = (repo) => "#" + tone(repo).toString(16).padStart(6, "0");
+
+// A closed interval from the refresh cutoff through the snapshot date is 91 cells.
+function activity(ctx, repo, updated, x, y, size) {
+  const days = new Set(repo.days);
+  const end = Date.parse(updated);
+  for (let i = 0; i < 91; i++) {
+    const date = new Date(end - (90 - i) * 86400000).toISOString().slice(0, 10);
+    ctx.fillStyle = days.has(date) ? accent(repo) : "#17333e";
+    ctx.fillRect(x + Math.floor(i / 7) * size, y + (i % 7) * size, size - 3, size - 3);
+  }
 }
+function link(title, href) {
+  const a = document.createElement("a");
+  a.textContent = title;
+  a.href = href;
+  return a;
+}
+function summary(repo) {
+  const n = new Set(repo.days).size;
+  return [
+    repo.language,
+    repo.fork ? "Fork" : "",
+    repo.archived ? "Archived" : "",
+    n + " active " + (n === 1 ? "day" : "days"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+export function repositoryWall(host, data, name) {
+  const repo = data?.repos.find((r) => r.name === name);
+  const heading = document.createElement("h2");
+  if (!repo) {
+    heading.textContent = "Public repositories";
+    const note = document.createElement("p");
+    note.textContent = data?.repos.length
+      ? "Choose a tower to visit. Height reflects activity in a partial public snapshot from " +
+        data.updated +
+        "."
+      : "The activity snapshot is unavailable.";
+    host.append(heading, note, link("GitHub profile ↗", profile));
+    const list = document.createElement("ul");
+    list.className = "repos";
+    for (const r of data?.repos ?? []) {
+      const item = document.createElement("li"),
+        id = document.createElement("span"),
+        detail = document.createElement("small");
+      id.textContent = number(r);
+      id.style.color = accent(r);
+      detail.textContent = summary(r);
+      const source = link("↗", profile + encodeURIComponent(r.name));
+      source.setAttribute("aria-label", "Open " + r.name + " on GitHub");
+      item.append(id, link(r.name, "#repo/" + r.name), detail, source);
+      list.append(item);
+    }
+    host.append(list);
+    return;
+  }
+  const article = document.createElement("article");
+  article.className = "repository";
+  article.style.setProperty("--repo", accent(repo));
+  const label = document.createElement("small"),
+    info = document.createElement("p"),
+    dates = document.createElement("p");
+  label.textContent = "PLOT " + number(repo) + "  /  " + summary(repo);
+  heading.textContent = repo.name;
+  const history = document.createElement("canvas");
+  history.width = 260;
+  history.height = 140;
+  activity(history.getContext("2d"), repo, data.updated, 0, 0, 20);
+  history.setAttribute("aria-hidden", "true");
+  info.textContent =
+    "Public activity · 90 days ending " + data.updated + ". GitHub returns a partial history.";
+  dates.textContent = [repo.pushed && "Last push " + repo.pushed, repo.release && "Release " + repo.release]
+    .filter(Boolean)
+    .join(" · ");
+  const stats = document.createElement("div"),
+    text = document.createElement("div"),
+    links = document.createElement("nav");
+  text.append(info, dates);
+  stats.append(history, text);
+  links.append(link("View on GitHub ↗", profile + encodeURIComponent(repo.name)));
+  const project = projectLinks.get(repo.name);
+  if (project) links.append(link("Visit project →", "#project/" + project));
+  article.append(label, heading, stats, links);
+  host.append(article);
+}
+
 // Each vertex carries a character of the actual parcel calculation. A
 // clipped point sprite follows the vertex from the code stream to an edge.
 function compileTower(tower, h) {
@@ -104,7 +183,7 @@ function compileTower(tower, h) {
     points.visible = t < 1;
   };
 }
-export function repositoryGrid(scene, data) {
+export function repositoryGrid(scene, data, exhibits) {
   const root = new T.Group();
   scene.add(root);
   root.position.set(6550, 491, -4870);
@@ -138,26 +217,67 @@ export function repositoryGrid(scene, data) {
   let code, start;
   for (const repo of data.repos) {
     const { x, z, height: h, active } = parcel(repo);
-    const color = repo.archived ? 0x566272 : (ink[repo.language] ?? 0x83e5d7);
+    const color = tone(repo);
     const site = new T.Group();
     root.add(site);
     site.position.set(x, 0, z);
     const shell = new T.Group();
     site.add(shell);
-    block(shell, 0, 0, 0, 46, h, 46, color);
-    block(shell, 0, h, 0, repo.fork ? 18 : 32, 10, 32, color);
+    const body = block(shell, 0, 0, 0, 46, h, 46, color);
+    const cap = block(shell, 0, h, 0, repo.fork ? 18 : 32, 10, 32, color);
     const bars = [];
-    for (let j = 9; j < h; j += 10) bars.push(-21, j, 23.2, 21, j, 23.2, 23.2, j, 21, 23.2, j, -21);
+    for (let j = 9; j < h; j += 10) {
+      if (j > h - 24 && j < h - 7) bars.push(-21, j, 23.2, -12, j, 23.2, 12, j, 23.2, 21, j, 23.2);
+      else bars.push(-21, j, 23.2, 21, j, 23.2);
+      bars.push(23.2, j, 21, 23.2, j, -21);
+    }
     const geom = new T.BufferGeometry();
-    geom.setAttribute("position", new T.Float32BufferAttribute(bars, 3));
     shell.add(new T.LineSegments(geom, new T.LineBasicMaterial({ color })));
-    const name = sign(repo.name);
-    name.position.set(0, h + 24, 0);
-    site.add(name);
+    const mount = new T.Group();
+    mount.position.set(0, h - 16, 23.6);
+    mount.scale.setScalar(0.14);
+    site.add(mount);
+    const key = repoKey(repo);
+    const beacon = active ? new T.Sprite(new T.SpriteMaterial()) : null;
+    const label = exhibits.repository(
+      mount,
+      key,
+      repo.name,
+      accent(repo),
+      (c) => {
+        c.fillStyle = "#06141e";
+        c.fillRect(0, 0, 768, 480);
+        c.fillStyle = accent(repo);
+        c.font = "bold 35px monospace";
+        c.fillText("PLOT  " + number(repo) + "   /   " + (repo.language ?? "GitHub"), 44, 68, 680);
+        c.fillStyle = "#ecfbfa";
+        c.font = "bold 70px sans-serif";
+        c.fillText(repo.name, 42, 172, 684);
+        activity(c, repo, data.updated, 44, 212, 21);
+        c.font = "32px sans-serif";
+        c.fillStyle = accent(repo);
+        c.fillText(summary(repo), 351, 260, 386);
+        c.fillText(data.updated, 351, 321);
+        c.fillText("Explore  ↗", 44, 435);
+      },
+      [body, cap, beacon].filter(Boolean),
+    );
+    // Reuse the sign for active rooftops on approach.
+    if (beacon) {
+      beacon.material.map = label.material.map;
+      beacon.position.set(0, h + 32, 0);
+      beacon.scale.set(96, 12, 1);
+      site.add(beacon);
+    }
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 3; j++) bars.push(side * (10 + j), h - 23, 23.4, side * (10 + j), h - 9, 23.4);
+    }
+    for (const y of [h - 24, h - 7]) bars.push(-12, y, 23.4, 12, y, 23.4);
+    geom.setAttribute("position", new T.Float32BufferAttribute(bars, 3));
     if (active) signals.push(block(shell, 0, h + 10, 0, 3, 12, 3, color));
     const special = repo.name === "Cyberspace";
     if (special) code = compileTower(site, h);
-    towers.push({ shell, name, special });
+    towers.push({ shell, mount, special, beacon });
   }
   function tick(time, camera, here, reduced) {
     root.visible = camera.position.distanceToSquared(root.position) < 6000 ** 2;
@@ -170,11 +290,13 @@ export function repositoryGrid(scene, data) {
         .setHex(i % 2 ? 0xffac66 : 0x81ffee)
         .multiplyScalar(0.61 + 0.38 * Math.cos(time * 2 + i)),
     );
-    for (const { shell, name, special } of towers) {
+    const distance = camera.position.distanceToSquared(root.position);
+    for (const { shell, mount, special, beacon } of towers) {
       const phase = special ? T.MathUtils.smoothstep(u, 0.65, 1) : 1;
       shell.scale.y = Math.max(0.001, phase);
-      name.visible = phase > 0.97 && camera.position.distanceToSquared(root.position) < 950 ** 2;
+      mount.visible = phase > 0.97 && distance < 1200 ** 2;
+      if (beacon) beacon.visible = mount.visible && (here || distance > 350 ** 2);
     }
   }
-  return { tick, root };
+  return { tick, root, repos: data.repos };
 }
