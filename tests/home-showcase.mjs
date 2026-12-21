@@ -69,3 +69,42 @@ for (const aspect of [390 / 844, 844 / 390, 16 / 9, 4 / 3, 1, 1.15]) {
   assert.ok(a.camera.position.distanceTo(start.eye) < 1e-8);
 }
 console.log("Home loop passed at six sizes, including plaza framing, timing, pause and release.");
+
+// Opt in to loading the full generated city. The lightweight checks above
+// use one stationary target and cannot catch jumps in a vehicle's own pose.
+if (process.argv.includes("--city")) {
+  const { Scene } = await import("../city/three.js");
+  const { buildMegacityScene, megacityCity } = await import("../city/metro/engine/index.js");
+  const { camera, path, reel } = setup(16 / 9);
+  const world = buildMegacityScene(new Scene(), megacityCity.generate(), {
+    getCamera: () => camera,
+    isFlying: () => false,
+    getRadius: () => 0,
+    isFollowing: (fn) => reel.track === fn,
+    lockFollowPose() {}, // Home composes the shot after the world advances.
+  });
+  const dt = 1 / 20;
+  for (const aspect of [16 / 9, 390 / 844]) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    path.to(0, 0);
+    const start = camera.position.clone(), heading = camera.quaternion.clone();
+    const eye = start.clone(), turn = heading.clone();
+    for (let i = 1; i <= length / dt; i++) {
+      eye.copy(camera.position);
+      turn.copy(camera.quaternion);
+      reel.advance(world, dt);
+      world.update(dt);
+      reel.compose();
+      const at = " at " + i * dt + " s, aspect " + aspect;
+      assert.ok(eye.distanceTo(camera.position) < 6000 * dt, "Position jump" + at);
+      assert.ok(turn.angleTo(camera.quaternion) < 2 * dt, "Rotation jump" + at);
+    }
+    assert.ok(start.distanceTo(camera.position) < 1e-6);
+    assert.ok(heading.angleTo(camera.quaternion) < 1e-6);
+    assert.equal(world.guidedPlayback, false);
+    reel.stop(world);
+  }
+  world.dispose();
+  console.log("Full Home loop passed with live Ride targets in landscape and portrait.");
+}

@@ -2,6 +2,8 @@
 
 The main tour explores Megacity, a 30 × 30 km city built with Three.js and [Cyberspace](https://github.com/lanofgajanan/Cyberspace). See [plan.md](plan.md) for the integration checklist.
 
+On the homepage, Megacity opens at the Gateway and automatically tours the towers, garden, streets and moving trains. Select **Ⅱ** to pause or **▷** to resume. Choose **Explore the city** to leave the loop and visit the guided stops. With reduced motion enabled, the loop stays off and you can still navigate manually.
+
 Scroll, swipe, or press Up and Down to move between stops. Open the left rail to jump to a district. Select **Rides** to follow a train, elevator or shipment. In **Fly**, drag to look around, move with WASD, use Q and E for height and hold Shift to boost. Escape returns to the tour.
 
 The top-right **>_** menu contains **City inspector** and **Shader lab**. Drag to orbit, scroll to zoom and type `help` in the inspector for commands. The lab has its own small skyline. Its settings stay separate from the tour.
@@ -27,6 +29,8 @@ The preview honors the `PORT` environment variable when present. Pass `--port 41
 The preview generates asset URLs from file contents, so a normal refresh picks up edits. The optional [systemd user service](scripts/portfolio-preview.service) uses a fixed port so its bookmark stays at [localhost:4179](http://localhost:4179/).
 
 ## Check and refresh Megacity
+
+- Run `node tests/home-showcase.mjs --city` for the full idle camera loop with moving targets, including the ferry return to Home in portrait and landscape. The default offline run uses a stationary target to check framing and timing at six sizes.
 
 - Run `bash scripts/check-site.sh` with Node 22 and Python 3.12 or newer for the offline suites and a fresh static package. Pass a new output path to keep it at a specific location. The [check workflow](.github/workflows/check-site.yml) runs this on pull requests and main pushes.
 - In City inspector, choose a view and use **Fly from here**. Run `profile` in the terminal for first render time and recent frame intervals. Use `clear` before a measurement and **Save report** to download local JSON. The rolling window holds 300 rendered intervals, excluding hidden, modal and idle gaps. Reports count renderer resources. Use a device profiler for CPU, GPU and memory cost.
