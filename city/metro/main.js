@@ -9,7 +9,8 @@ import { repositoryGrid, repositoryWall, repoKey } from "./grid.js";
 const gridData = fetch("/city/metro/grid.json", { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : null))
   .catch(() => null);
-let scout,
+let visitors,
+  scout,
   grid,
   inspector,
   exhibits,
@@ -20,6 +21,7 @@ let scout,
 import * as T from "three";
 import { exhibitions, address, titleFor } from "./exhibits.js";
 import { megacityCity, prepareLayout, buildMegacityScene, graphicsMenu } from "./engine/index.js";
+import { showcase } from "./showcase.js";
 import { flight } from "./flight.js";
 import { routeMap } from "./map.js";
 import { stops, rides, projects, floors, link, decode, navigation } from "./routes.js";
@@ -34,6 +36,7 @@ const reduced = matchMedia("(prefers-reduced-motion:reduce)");
 const camera = new T.PerspectiveCamera(56, innerWidth / innerHeight, 0.15, 160000);
 const scene = new T.Scene(),
   flightPath = flight(camera, reduced);
+const reel = showcase(camera, flightPath);
 let renderer,
   city,
   world,
@@ -75,6 +78,11 @@ function wake() {
 }
 for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) addEventListener(type, wake);
 function setMode(next) {
+  if (reel.active) {
+    reel.stop(world);
+    // The authored district flights launch from the exact Gateway pose.
+    if (next === "tour") flightPath.to(0, 0);
+  }
   invalidate();
   document.body.classList.remove("in-flight");
   if (isExhibit()) {
@@ -239,7 +247,7 @@ function choices(title, items) {
       note = document.createElement("small");
     note.textContent = label;
     button.append(name, note);
-    button.onclick = () => {
+    if (action) button.onclick = () => {
       menu.close();
       action();
     };
@@ -367,8 +375,8 @@ async function enrich(extra, ids) {
    )
    .join("")}</ol>
  ${failed ? "" : `<details class="journeys"><summary>From the workshop to the receiving yard</summary>
- <p>Watch the carrier stop at two signals on its workshop run. Follow crate C27 to the ninth floor, then see an hour of construction at the same site. The crane runs on its own clock.</p>
- <nav><a href="#ride/delivery/records">Workshop run</a><a href="#ride/cargo/records">Follow C27</a><a href="#ride/rebuild/records">Hourly rebuild</a></nav></details>`}
+ <p>Watch the carrier stop at two signals on its workshop run. Follow container 6 to the ninth floor, then see an hour of construction at the same site. The crane runs on its own clock.</p>
+ <nav><a href="#ride/delivery/records">Workshop run</a><a href="#ride/cargo/records">Follow container 6</a><a href="#ride/rebuild/records">Hourly rebuild</a></nav></details>`}
  <details><summary>Why the street bends</summary><p>Roads choose a grade before the houses claim a frontage. That puts the uphill door of a shop on a different street from its downstairs neighbor. Second Street connects those upper doors with footbridges.</p></details>
  <details><summary>Below the garden</summary><p>One resident refused to sell. Their block still rises through the eastern opening. Farther down, the valley has its own sky. Someone painted a moon and constellations on the underside of the garden.</p></details>
  <details><summary>Beyond the last landing</summary><p>The maintenance crew kept the upper ledges lit. Their lift still stops at an older street 902 metres below the rivers. Its cables continue into the dark. At the perimeter, something occasionally moves behind the red lines.</p></details>
@@ -677,6 +685,15 @@ $("console").onclick = () =>
         if (scout) notice(scout.toggle() ? "Scout online" : "Scout resting");
       },
     ],
+    ["Visitors", "Live lights & stars", async () => {
+      try {
+        const module = await import("./visitors.js");
+        visitors ??= module.visitors({ scene, camera, reduced, invalidate, choices, notice });
+        visitors.open();
+      } catch {
+        notice("Visitor controls unavailable");
+      }
+    }],
     ["Legacy City", "Original tour", () => location.assign("/city/legacy.html")],
     ["Developer HUD", "Performance", () => ($("stats").hidden = !$("stats").hidden)],
   ]);
@@ -717,8 +734,11 @@ const controls = {
   getCamera: () => camera,
   getRadius: () =>
     mode === "satellite" ? camera.position.y : mode === "inspect" ? camera.position.length() : 0,
-  lockFollowPose: flightPath.follow,
-  isFollowing: (fn) => follow === fn,
+  lockFollowPose: (pose) => {
+    // During a crossing, streaming and fog must follow the travelling camera.
+    if (!reel.active) flightPath.follow(pose);
+  },
+  isFollowing: (fn) => follow === fn || reel.track === fn,
   applyPreset: () => route.returnTo ? push(route.returnTo) : goTo(index),
 };
 let previous = 0,
@@ -752,14 +772,22 @@ function frame(now) {
   if (mode === "fly") flightPath.fly(input.keys, dt);
   if (!paused) graphics.updateLight();
   elapsed += paused ? 0 : dt;
+  const home = mode === "tour" && index === 0 && !flightPath.moving && !reduced.matches;
+  if (reel.active && !home) {
+    reel.stop(world);
+    flightPath.to(0, 0);
+  }
+  if (home && (!paused || reel.active)) reel.advance(world, paused ? 0 : dt);
   world.update(paused ? 0 : dt, dt);
-  if (mode === "ride" && follow) flightPath.follow(follow());
+  if (reel.active) reel.compose();
+  else if (mode === "ride" && follow) flightPath.follow(follow());
   else if (mode !== "inspect") flightPath.step(dt);
   if (mode === "tour" && !flightPath.moving && !$("skip").hidden) showTourControls();
   grid?.tick(elapsed, camera, mode === "tour" && index === 6 && !flightPath.moving, reduced.matches);
   if (mode === "inspect") inspector.step(dt);
   scout?.step(elapsed, dt, index, mode, route.ride, flightPath.moving, reduced.matches);
   exhibits.frame(dt, mode);
+  visitors?.frame(dt);
   renderer.render(scene, camera);
   historyStats.record(performance.now(), interval);
   if (isExhibit()) {

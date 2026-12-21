@@ -1,5 +1,6 @@
 """Validate the static portfolio and assemble a fresh directory for review."""
 import argparse
+import json
 from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
@@ -12,7 +13,7 @@ from preview import ROOT, homepage
 
 PUBLIC = ("index.html", "404.html", "robots.txt", "sitemap.xml", "policies.css",
           "city", "aegis", "privacy", "terms")
-ORIGIN = "https://lanofgajanan.pp.ua/"
+ORIGIN = "https://gajanan.dev/"
 
 
 class References(HTMLParser):
@@ -27,6 +28,25 @@ class References(HTMLParser):
                 resolved = urlsplit(urljoin(ORIGIN + self.path, value))
                 if resolved.netloc == urlsplit(ORIGIN).netloc:
                     self.links.add(resolved.path.lstrip("/") + ("index.html" if resolved.path.endswith("/") else ""))
+
+
+def check_imports(dest):
+    """Check the generated page against the files that would actually ship."""
+    page = (dest / "index.html").read_text()
+    tag = re.search(r'<script type="importmap">(.*?)</script>', page, re.S)
+    if not tag:
+        raise ValueError("Missing import map in staged homepage")
+    imports = json.loads(tag[1])["imports"]
+    expected = {}
+    for path in (dest / "city").rglob("*.js"):
+        url = "/" + path.relative_to(dest).as_posix()
+        expected[url] = url + "?v=" + sha256(path.read_bytes()).hexdigest()[:16]
+    expected["three"] = expected["/city/three.js"]
+    mismatch = sorted(key for key in expected.keys() | imports.keys()
+                      if imports.get(key) != expected.get(key))
+    if mismatch:
+        raise ValueError(f"Missing or stale staged imports: {mismatch}")
+    return len(expected)
 
 
 def package(dest):
@@ -81,7 +101,8 @@ def package(dest):
             target.write_bytes(homepage())
         else:
             shutil.copyfile(source, target)
-    print(f"Checked and staged {len(files)} files with engine {version} at {dest}")
+    count = check_imports(dest)
+    print(f"Checked and staged {len(files)} files and {count} imports with engine {version} at {dest}")
 
 
 if __name__ == "__main__":

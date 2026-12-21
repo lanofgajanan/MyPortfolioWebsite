@@ -47,6 +47,9 @@ export function flightCurve(from, eye, satellite = false) {
 }
 export function destination(index, aspect) {
   if (index === 0 && aspect < 1) return { eye: v([430, 980, 2820]), look: v([-60, 140, 0]) };
+  // Keep Origins and the three Homelab floors together above the phone caption.
+  if (stops[index].id === "about-me" && aspect < 1)
+    return { eye: v(stops[index].eye), look: v([-3820, 264, -670]) };
   return { eye: v(stops[index].eye), look: v(stops[index].look) };
 }
 
@@ -138,7 +141,10 @@ export function flight(camera, reduced) {
         .sub(look)
         .normalize()
         .multiplyScalar(Math.min(150, from.distanceTo(eye) * 0.42));
-      path.curve = new T.CubicBezierCurve3(from, from.clone().add(out), eye.clone().add(out), eye);
+      // The hillside overlook already faces the terrace. Descend into the
+      // turn directly instead of backing away from the whole district.
+      const departure = from.distanceTo(eye) > 900 ? from.clone().lerp(eye, 0.4) : from.clone().add(out);
+      path.curve = new T.CubicBezierCurve3(from, departure, eye.clone().add(out), eye);
       path.high = true;
     }
     camera.position.copy(from);

@@ -198,7 +198,7 @@ try {
     await click("#return");
     await mode("tour");
   }
-  await choose("#rides", "Follow C27");
+  await choose("#rides", "Follow container 6");
   await find(".cargo-panel input").waitFor();
   assert.ok(await find("#pause").isHidden());
   await find(".cargo-panel select").selectOption({ index: 2 });

@@ -1,6 +1,30 @@
 # Phase 15 · Optional visitors and constellation
 
-Design for review. The current static site makes no presence requests. Phase 16 would require a service, storage and a privacy review before enabling either feature.
+Phase 16 is ready for local review. The browser loads the optional client from City controls → Visitors. Joining live lights and opening the constellation are separate choices. No production service is enabled.
+
+## Local review
+
+Use Node 22.24 or a compatible newer release. Node 22 reports an experimental SQLite warning. From the portfolio root, choose a fresh directory outside the checkout and run the following commands.
+
+```sh
+npm ci --prefix backend --ignore-scripts
+npm test --prefix backend
+review=$(mktemp -d)
+bash scripts/check-site.sh "$review/site"
+STAR_DB="$review/stars.sqlite" node backend/preview.js "$review/site"
+```
+
+Open [the preview](http://127.0.0.1:4192/) in two visible windows. Join both, fly away from Home in one and look back toward the gateway. The other participant appears as a mint light. Turn lights off in one window and check the count in the other. Open Constellation, place a star, then refresh the chart in the other window. The chart maps a patch of sky above the northern horizon. Restart with the same database to keep the stars.
+
+With Chrome and Playwright installed, run `node tests/visitors-browser.mjs` in another terminal. Use disposable review data because the test adds one star. The preview serves only the supplied directory and enables writes. Keep the database outside that directory. Omitting STAR_DB in preview uses memory only.
+
+## Production boundary
+
+Run a single instance of `node backend/server.js` outside the web root under a dedicated unprivileged account. Set `PUBLIC_ORIGIN` to the exact HTTPS origin without a trailing slash and `STAR_DB` to a private persistent SQLite path. The service listens on 127.0.0.1 and defaults to port 4191. Writes are disabled unless `STAR_WRITES=1`. Restart to change the setting. Publishing the static package alone leaves the service unavailable.
+
+Proxy only `/visitors/metro-v1` with WebSocket upgrade and `/visitors/stars` with GET and POST. Preserve Origin and Idempotency-Key. Disable caching and avoid logging request headers and payloads. Bump the socket path on both ends for incompatible maps. The service caps the room at 64 clients and accepts 128-byte messages. A cell is 64 world units. The constellation holds 256 permanent stars with a global budget of ten new stars per minute. Readers refresh on opening the chart, manual refresh, reconnect while open or a sequence gap on placement.
+
+Before exposing writes, configure per-source throttling at the trusted proxy, review logs and privacy wording, and test backup and restore. A global budget alone allows one source to exhaust the constellation. Keep receipts out of long-lived backups by exporting just the stars table. Verify the actual public origin, WebSocket upgrade, timeout and restart behavior in staging. Roll back by disabling writes or removing the two proxy routes. Static travel remains independent.
 
 ## Visitor lights
 

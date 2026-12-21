@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as T from "../city/three.js";
 import { megacityCity } from "../city/metro/engine/index.js";
-import { facades } from "../city/metro/exhibits.js";
+import { facades, crossing, wallView } from "../city/metro/exhibits.js";
 import { destination, flight } from "../city/metro/flight.js";
 import { stops, floors } from "../city/metro/routes.js";
 import { tourGuide } from "../city/metro/drone.js";
@@ -86,3 +86,36 @@ for (const aspect of [1.5, 390 / 844]) {
   }
 }
 console.log("Verified both drone takes for every directed district pair at desktop and phone ratios.");
+
+function wallRoot(key) {
+  const [id, floor] = key.split("/");
+  const [, , x, y, z, yaw] = facades[id];
+  const root = new T.Group();
+  root.position.set(x, y + ((floor ?? 1) - 1) * 110, z);
+  root.rotation.y = yaw;
+  return root;
+}
+const pages = stops.find((s) => s.id === "about-me").pages;
+for (const [i, id] of pages.slice(0, -1).entries()) {
+  const { start, end } = crossing(id);
+  const next = pages[i + 1];
+  const landing = wallRoot(next).worldToLocal(wallRoot(id).localToWorld(end.clone()));
+  assert.ok(landing.distanceTo(new T.Vector3(next === "homelab" ? -119 : -81, -40, 29)) < 1e-6);
+  assert.ok(Math.abs(end.y - start.y) < Math.hypot(end.x - start.x, end.z - start.z));
+}
+for (const [w, h] of [[390, 844], [844, 390], [1180, 740], [1920, 1080]]) {
+  const camera = new T.PerspectiveCamera(56, w / h, 0.15, 160000);
+  const tour = flight(camera, { matches: false });
+  tour.to(1, 0);
+  const path = ["about", "homelab", "homelab/2", "homelab/3", "education", "build"];
+  for (const id of path.concat(path.slice(0, -1).reverse())) {
+    const { eye, look } = wallView(wallRoot(id), id, camera, h);
+    tour.approach(eye, look, 1.45, false, true);
+    for (let i = 0; tour.moving && i < 180; i++) {
+      tour.step(1 / 90);
+      clearance(camera.position, id);
+    }
+    assert.ok(camera.position.equals(eye));
+  }
+}
+console.log("Verified hillside landings and camera clearance in both directions at four sizes.");

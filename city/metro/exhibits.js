@@ -9,10 +9,10 @@ const mint = "#86efd7",
 const hall = [1750, 452, 3620, -0.45];
 // Locations use metres and face the approach along local +Z.
 export const facades = {
-  about: ["Origins", mint, -4070, 454, -360, -0.58],
-  homelab: ["Homelab", amber, -3911, 454, -256, -0.58],
-  education: ["Education", ice, -3752, 454, -152, -0.58],
-  build: ["Workshop", mint, -3593, 454, -48, -0.58],
+  about: ["Origins", mint, -4166, 426, -357, -0.24],
+  homelab: ["Homelab", amber, -3911, 470, -256, -0.54],
+  education: ["Education", ice, -3684, 524, -129, -0.75],
+  build: ["Workshop", mint, -3521, 490, 85, -1.0],
   cyberspace: ["Cyberspace", mint, 3650, 551, -2950, 2.2],
   evilduck: ["Evil Duck", amber, 5070, 419, 6900, -2.62],
   aegis: ["Aegis", "#b7b0ff", 5790, 548, -5420, 1.86],
@@ -180,14 +180,21 @@ function framework(root, ink) {
   const cube = new T.BoxGeometry(),
     edges = new T.EdgesGeometry(cube);
   const parts = [];
-  function box(x, y, z, w, h, d) {
-    parts.push(new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+  const lights = new Set();
+  function light(...args) {
+    lights.add(parts.length);
+    box(...args);
+  }
+  function box(x, y, z, w, h, d, yaw = 0) {
+    const m = new T.Matrix4().makeScale(w, h, d);
+    if (yaw) m.premultiply(new T.Matrix4().makeRotationY(yaw));
+    parts.push(m.setPosition(x, y, z));
   }
   function finish() {
     const mesh = new T.InstancedMesh(
       cube,
       new T.MeshBasicMaterial({
-        color: 0x081a24,
+        color: lights.size ? 0xffffff : 0x081a24,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
@@ -196,7 +203,9 @@ function framework(root, ink) {
     );
     const points = [],
       p = new T.Vector3();
+    const steel = new T.Color(0x081a24), strip = new T.Color(ink);
     parts.forEach((m, i) => {
+      if (lights.size) mesh.setColorAt(i, lights.has(i) ? strip : steel);
       mesh.setMatrixAt(i, m);
       for (let j = 0; j < edges.attributes.position.count; j++) {
         p.fromBufferAttribute(edges.attributes.position, j).applyMatrix4(m);
@@ -211,7 +220,7 @@ function framework(root, ink) {
     );
     edges.dispose();
   }
-  return { box, finish };
+  return { box, light, finish };
 }
 function laptop(root) {
   const unit = new T.Group();
@@ -291,9 +300,76 @@ function landmark(id, box) {
     for (let j = 0; j < 5; j++) box(42 - j * 7, 53 + j * 1.1, -16, 2, 12 + j * 3, 2);
   }
 }
+const origin = stops.find((stop) => stop.id === "about-me");
+const hillside = origin.pages;
+const overlook = new T.Vector3(...origin.eye);
+const wing = { about: -1, homelab: 1, education: 1, build: -1, writing: -1, credential: 1, email: -1 };
+const edge = (id) => id === "homelab" ? 119 : 81;
+
+// Express the next landing in this tower's frame, so the stair follows both
+// terraces when a building moves or turns. The deck surface is at y = -40.
+export function crossing(id) {
+  const i = hillside.indexOf(id);
+  const next = hillside[i + 1];
+  if (i < 0 || !next) return;
+  const [, , x, y, z, yaw] = facades[id];
+  const [, , nx, ny, nz, turn] = facades[next];
+  const start = new T.Vector3(edge(id), -40, 29);
+  const end = new T.Vector3(-edge(next), -40, 29)
+    .applyAxisAngle(up, turn)
+    .add(new T.Vector3(nx - x, ny - y, nz - z))
+    .applyAxisAngle(up, -yaw);
+  return { start, end };
+}
+const up = new T.Vector3(0, 1, 0);
+function terrace(id, box, light) {
+  const width = edge(id);
+  box(0, -42, 29, width * 2, 4, 21);
+  box(0, -34, 39, width * 2, 0.6, 0.6);
+  light(0, -41, 39.6, width * 2, 0.42, 0.4);
+  for (let x = -width; x <= width; x += 12) box(x, -37, 39, 0.5, 6, 0.5);
+  const span = crossing(id);
+  if (!span) return;
+  const { start, end } = span;
+  const delta = end.clone().sub(start);
+  const yaw = -Math.atan2(delta.z, delta.x);
+  const run = Math.hypot(delta.x, delta.z);
+  const count = Math.ceil(Math.max(Math.abs(delta.y) / 2, run / 5));
+  const tread = run / count;
+  for (let i = 0; i < count; i++) {
+    const { x, y, z } = start.clone().lerp(end, (i + 0.5) / count);
+    box(x, y - 2, z, tread + 0.2, 4, 15, yaw);
+    for (const side of [-7, 7]) {
+      const px = x + side * Math.sin(yaw), pz = z + side * Math.cos(yaw);
+      box(px, y + 2, pz, tread + 0.2, 5, 0.6, yaw);
+      light(px, y + 4.6, pz, tread, 0.32, 0.7, yaw);
+    }
+  }
+}
+
+// One deep service bay on the outer edge of each information wall. Recess
+// the fins away from the text and leave the opposite side open to the city.
+function serviceBay(id, box, light) {
+  const side = wing[id];
+  const height = id === "credential" ? 164 : id === "email" ? 118 : 83;
+  box(side * 79, height / 2 - 72, -15, 12, height + 62, 51);
+  for (let i = 0; i < 5; i++) {
+    const x = side * (77 + 3 * i);
+    box(x, -8 + i * 3, 12 - i * 3, 1.2, 102 + i * 4, 11);
+  }
+  light(side * 76, 0, 18, 0.9, 81, 1);
+  for (let i = 0; i < 7; i++) {
+    const y = 32 - 10 * i;
+    box(side * 72, y, 13, 7, 6, 6);
+    light(side * 72, y, 16.2, 4, i === 0 ? 2 : 0.55, 0.6);
+  }
+  // Cantilevered shade and a continuous recessed strip under the lintel.
+  for (let j = 0; j < 3; j++) box(side * (8 + 5 * j), 55 + j * 3, -3 - j * 4, 148 - j * 14, 2, 34);
+  light(0, 40, 4.2, 122, 0.36, 0.45);
+}
 function tower(root, id) {
   const [name, ink] = facades[id],
-    { box, finish } = framework(root, ink);
+    { box, light, finish } = framework(root, ink);
   box(0, -294, -39, 116, 620, 71);
   box(0, 0, -22, 134, 86, 43);
   for (let k = 1; k < floors(id); k++) {
@@ -322,16 +398,9 @@ function tower(root, id) {
   box(0, 54, -9, 117, 1, 16);
   box(0, -42, 6, id === "homelab" ? 238 : 163, 4, 25);
   landmark(id, box);
-  // Adjacent hillside centres are 190 m apart. Join their front terraces
-  // beyond the laptop plinth, leaving an open passage behind the rail.
-  if (["about", "homelab", "education", "build"].includes(id)) {
-    const left = id === "about" ? -81 : -95;
-    const right = id === "build" ? 81 : 95;
-    const mid = (left + right) / 2;
-    box(mid, -42, 29, right - left, 4, 21);
-    box(mid, -34, 39, right - left, 0.6, 0.6);
-    for (let x = left; x < right; x += 12) box(x, -37, 39, 0.5, 6, 0.5);
-  } else {
+  if (wing[id]) serviceBay(id, box, light);
+  if (hillside.includes(id)) terrace(id, box, light);
+  else {
     for (let i = -10; i <= 10; i++) box(i * 7, -37, 18, 0.38, 6, 0.38);
     box(0, -34, 18, 145, 0.45, 0.45);
   }
@@ -420,6 +489,26 @@ function cylinder(root) {
   return { faces, rotary, arc };
 }
 
+export function wallView(root, id, camera, h) {
+  const toWorld = (g, x, y, z) => g.localToWorld(new T.Vector3(x, y, z));
+  const f = 2 * Math.tan((camera.fov * Math.PI) / 360);
+  const room = id ? (camera.aspect < 1 ? 0.68 : Math.min(0.555, Math.max(0.4, 1 - 169 / h))) : 0.7;
+  const repo = root.userData.repository;
+  const side = wing[id?.split("/")[0]] || 0;
+  const distance = repo ? 140 / f : id
+    ? Math.max(side ? 112 : 0, 78 / room / f)
+    : 168 + Math.max(215 / room, 257 / camera.aspect) / f;
+  const offset =
+    id === "homelab" ? -T.MathUtils.clamp((camera.aspect * distance * f - 152) * 0.48, 0, 31) : 0;
+  const wide = T.MathUtils.smoothstep(camera.aspect, 1, 1.6);
+  const framing = offset + (id === "homelab" ? 0 : side * wide * 9);
+  const look = toWorld(root, framing, 0, 0);
+  const angle = side ? side * (0.025 + 0.11 * wide) : 0.042;
+  const eye = toWorld(root, id ? framing + distance * angle : 0,
+    id ? 1 + side * wide * 5 : distance * 0.075, distance);
+  return { eye, look, factor: Math.min(1, (camera.aspect * distance * f) / 120) };
+}
+
 export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, surveyData) {
   const group = new T.Group();
   scene.add(group);
@@ -494,7 +583,6 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
   let active = null,
     goal = 0,
     lastRoot;
-  const toWorld = (g, x, y, z) => g.localToWorld(new T.Vector3(x, y, z));
   function repository(root, key, title, ink, paint, parts) {
     const face = plane(
       root,
@@ -530,25 +618,17 @@ export function exhibitions(scene, camera, flight, reduced, choose, loadCopy, su
       lastRoot = root;
       return;
     }
-    const f = 2 * Math.tan((camera.fov * Math.PI) / 360);
-    const h = innerHeight,
-      room = id ? (camera.aspect < 1 ? 0.68 : Math.min(0.555, Math.max(0.4, 1 - 169 / h))) : 0.7;
     const repo = root.userData.repository;
-    const distance = repo ? 140 / f : id ? 78 / room / f : radiusForView(f, camera.aspect, room);
-    const offset =
-      id === "homelab" ? -T.MathUtils.clamp((camera.aspect * distance * f - 152) * 0.48, 0, 31) : 0;
-    const look = toWorld(root, offset, 0, 0);
-    const eye = toWorld(root, id ? offset + distance * 0.042 : 0, id ? 1 : distance * 0.075, distance);
+    const { eye, look, factor } = wallView(root, id, camera, innerHeight);
     if (id) {
-      const factor = Math.min(1, (camera.aspect * distance * f) / 120);
       entries.get(id).label.scale.set(factor, Math.max(0.56, factor), 1);
     }
     const roofHop = repo || lastRoot?.userData.repository;
-    flight.approach(eye, look, seconds, false, local, roofHop && camera.position.distanceTo(eye) < 1100);
+    // Stay below the skyline on the dive from the district overlook.
+    const arriving = id === "about" && camera.position.distanceTo(overlook) < 10;
+    flight.approach(eye, look, arriving ? seconds * 1.35 : seconds, false, local || arriving,
+      roofHop && camera.position.distanceTo(eye) < 1100);
     lastRoot = root;
-  }
-  function radiusForView(f, aspect, room) {
-    return 168 + Math.max(215 / room, 257 / aspect) / f;
   }
   function turn(i, instant = false) {
     const delta = T.MathUtils.euclideanModulo(-i * ring.arc - goal + Math.PI, Math.PI * 2) - Math.PI;

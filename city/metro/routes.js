@@ -6,8 +6,8 @@ export const stops = [
     place: "Origin",
     copy: "How I went from running Minecraft servers to hosting this site. Visit my homelab along the way.",
     pages: ["about", "homelab", "education", "build"],
-    eye: [-4670, 595, 445],
-    look: [-3800, 215, -700],
+    eye: [-4810, 740, 700],
+    look: [-3970, 275, -670],
   },
   {
     id: "projects",
@@ -75,7 +75,7 @@ export const projects = ["cyberspace", "evilduck", "aegis", "wellcheck", "ab-kya
 export const rides = [
   ["atrium", "North tower", "Garden to roof"],
   ["shaft", "Fracture lift", "Six landings"],
-  ["cargo", "Follow C27", "Factory to rooftop"],
+  ["cargo", "Follow container 6", "Factory to rooftop"],
   ["rebuild", "Rebuild", "One hour in 90 seconds"],
   ["courier", "Roof courier", "Above Second Street"],
   ["delivery", "Workshop delivery", "Five junctions"],

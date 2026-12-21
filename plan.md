@@ -39,7 +39,7 @@ The portfolio now loads the Megacity renderer and worker together. Legacy City r
 | --- | --- | --- |
 | Entrance and travel | Home, left rail, Satellite view, Fly | Nine stops, [guided drone flights](#guided-drone-flights), a position marker, free flight and a return to the current stop |
 | Scout | Click the guide or choose Scout in the header | Ask a question, follow up, turn on speech or choose a destination. [Review Scout](#scout) |
-| Transit | Rides → Follow C27 | Ten rides in the menu. A single marked container changes carriers as its timeline advances. |
+| Transit | Rides → Follow container 6 | Fourteen rides in the menu. A single marked container changes carriers as its timeline advances. |
 | How the city works | Top right >_ → City inspector | Choose a viewpoint, separate layers, show the tour path and waypoints, or enter `help`. Closing restores the layers and the previous motion setting. |
 | Shader lab | Top right >_ → Shader lab | Five sliders affect a separate tower preview. Closing it releases that renderer. |
 | Projects | Projects or /city/metro/projects/ | Five case studies, direct links and an illustrated Evil Duck board with simulated lights |
@@ -104,8 +104,8 @@ Use the existing void, paper, mint and copper palette with dark blue steel (#102
 
 1. **13A** Put readable, clickable walls in the city. Combine cinematic approaches and stable alignment. Include the homelab story in About me with its connection to Aegis.
 2. **13B** Replace the project popup with a rotating exhibition cylinder that leads to five facilities. Keep it discoverable in free flight.
-3. **13C** Review the built [Cyberspace research facility](#phase-13c) and its miniature city before starting 13D.
-4. **13D** Review the [four project exhibits](#phase-13d). **13E–F** Review the [hillside and public walls](#phases-13e-and-13f). Only build accessible interiors where they convey something useful.
+3. **13C** The [Cyberspace research facility](#phase-13c) and miniature are accepted.
+4. **13D** Keep the accepted [four project exhibits](#phase-13d). **13E–F** Restage the [hillside and public walls](#phases-13e-and-13f). Only build accessible interiors where they convey something useful.
 5. **13G–H** Connect skippable transit to the [existing drone flights](#guided-drone-flights). Review phone layouts and accessibility across routes, then address real-device performance in a dedicated pass.
 6. Finish the [Scout device checks](#scout) and remaining refinements. Keep the city soundtrack last.
 
@@ -123,12 +123,12 @@ Keep hidden discoveries and the citywide technical evolution journey for later. 
 
 ### Phase 13C
 
-**Built for review** · [Handoff and checks](progress.md) · A visitor can follow the project route from the rotating cylinder into a recognizable Cyberspace research facility, inspect a miniature of the city they just crossed and leave by the guided route or free flight. Keep article text on physical surfaces. [Creative direction](decisions.md#research-facility) · [Relevant code](architecture.md#phase-13c)
+**Accepted** · [Handoff and checks](progress.md) · A visitor can follow the project route from the rotating cylinder into a recognizable Cyberspace research facility, inspect a miniature of the city they just crossed and leave by the guided route or free flight. Keep article text on physical surfaces. [Creative direction](decisions.md#research-facility) · [Relevant code](architecture.md#phase-13c)
 
 - Build an open, navigable interior at the existing landmark. Give the visitor an obvious entrance, stable reading angles, skippable camera travel and a clear return. Preserve the five existing project links and exhibition selection.
 - Explain how geography, streets, plots, railway, districts and rendering combine. Give visitors control over the reconstruction. Reuse the current city's data. Clearly distinguish illustrative layers from measured geometry. Keep the miniature bounded, with no recursive city generation or duplicate full renderer.
 - Connect the existing inspector and shader experiments where meaningful. Preserve their current access, avoid changing the outer city's settings and keep expensive work off the opening path. A smaller replica of the facility itself is optional.
-- Verify links, entry, exit, repeat visits, camera clearance, free-flight discovery, keyboard, touch, reduced motion, content fallback and the existing tour. Check a narrow phone and landscape. Run relevant automated checks and stage the static package. Provide a local interactive link, useful camera stops, a before/after comparison and remaining caveats. Pause for review before 13D.
+- Verify links, entry, exit, repeat visits, camera clearance, free-flight discovery, keyboard, touch, reduced motion, content fallback and the existing tour. Check a narrow phone and landscape. Run relevant automated checks and stage the static package. Provide a local interactive link, useful camera stops, a before/after comparison and remaining caveats.
 
 Keep the standalone city generator, hidden exploration and technical evolution timeline deferred. Audio remains last.
 
@@ -139,7 +139,7 @@ Keep the standalone city generator, hidden exploration and technical evolution t
 
 Each remaining project has a three-stop exhibit reached from its introduction or by picking it in free flight. Try the lights and thermal warning, compare home server connections, follow a check-in and change perspective on the street. Return with Project and continue up the five original floors or go back to the exhibition.
 
-Review whether the open exhibits tell enough of each story before adding interiors. The electronics corridor, underground rooms and dedicated Second Street location remain design ideas.
+The owner accepted the existing facilities and chose the Aegis showroom. Keep the WellCheck illustration until screenshots arrive.
 
 ### Phases 13E and 13F
 
@@ -147,10 +147,10 @@ Review whether the open exhibits tell enough of each story before adding interio
 
 Follow Origins through the three homelab floors to Education and Workshop. Fly backward to see the connected hillside. Lab Notes links writing to the projects. From Records, take the Fracture lift and return to the credential. Check the relay mast at Contact and both résumé formats.
 
-The 13H browser checks cover the current build. Repeat after 13G adds transit. The full destination and device matrix remains open.
+The 13H browser checks cover the current build. Repeat after any change to the through-line. The full destination and device matrix remains open.
 
 ### Remaining roadmap review
 
 [Shared phase order](../Cyberspace/docs/master-roadmap.md#phase-order) · [Limits](decisions.md#later-phase-limits) · [Checks](README.md#check-and-refresh-megacity)
 
-Review the Workshop monorail detour and Records journeys. Compare the GitHub activity directory with public release links. In City inspector use Receiving yard, Glass crews, Tea counter, Buried avenue and Last road. Check framing before leaving the inspector for Fly. Save a device report for the dedicated phone pass. The design for live visitors is ready to evaluate separately before building services.
+Review the Workshop monorail detour and Records journeys. Compare the GitHub activity directory with public release links. In City inspector use Receiving yard, Glass crews, Tea counter, Buried avenue and Last road. Check framing before leaving the inspector for Fly. Save a device report for the dedicated phone pass. Review [live lights and shared stars](presence-design.md#local-review) locally before production. Save Phase 14 profiling for last.
